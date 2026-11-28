@@ -13,7 +13,7 @@ description: Inspect an SMTP server without sending mail. Every stage timed, TLS
 <a class="eg-button eg-button--primary" href="docs/quickstart/">Quickstart</a>
 <a class="eg-button" href="https://github.com/ehloguild/smtpcheck">View on GitHub</a>
 </div>
-{{< install command="go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@latest" >}}
+{{< install command="brew install ehloguild/tap/smtpcheck" >}}
 </div>
 <div class="eg-hero-object">
 {{< stamp port="587" caption="Submission" name="smtpcheck" size="lg" >}}

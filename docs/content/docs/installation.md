@@ -1,129 +1,181 @@
 ---
 title: Installation
 weight: 3
-description: Install the smtpcheck CLI or add the Go library to a module.
+description: "Install smtpcheck on macOS, Linux or Windows with one command."
 ---
 
-{{< tabs >}}
+Find your system, copy the command, paste it in a terminal. Every command
+installs the latest release; nothing needs editing.
 
-{{< tab name="Homebrew" >}}
-macOS and Linux, on arm64 and amd64:
+| Your system                         | Install with                                         |
+| ----------------------------------- | ---------------------------------------------------- |
+| macOS                               | [Homebrew](#macos)                                   |
+| Debian, Ubuntu                      | [`.deb` package](#debian-and-ubuntu)                 |
+| Fedora, RHEL, Amazon Linux 2023     | [`.rpm` package](#fedora-rhel-and-amazon-linux)      |
+| Alpine                              | [`.apk` package](#alpine)                            |
+| Any Linux, without root             | [Install script](#any-linux-without-root)            |
+| Windows                             | [Zip file](#windows)                                 |
+| You already have Go 1.26 or later   | [`go install`](#with-go)                             |
+
+## macOS
 
 ```bash
 brew install ehloguild/tap/smtpcheck
 ```
 
-`brew upgrade` installs new releases. The formula in
-[ehloguild/homebrew-tap](https://github.com/ehloguild/homebrew-tap) is updated
-only after each release archive passes `gh attestation verify` and matches
-`checksums.txt`.
-{{< /tab >}}
+Works on Apple silicon and Intel. On Linux with Homebrew, the same command
+works too.
 
-{{< tab name="Debian and Ubuntu" >}}
-Each release has `.deb` packages for amd64 and arm64. Download the one for
-your architecture and install it with apt:
+## Linux
 
-<!-- x-release-please-start-version -->
-```bash
-version=0.1.0
-curl -fsSLO "https://github.com/ehloguild/smtpcheck/releases/download/v${version}/smtpcheck_${version}_amd64.deb"
-sudo apt install "./smtpcheck_${version}_amd64.deb"
-```
-<!-- x-release-please-end -->
+The commands pick your architecture (x86_64 or arm64) on their own.
 
-The package installs `/usr/bin/smtpcheck`. There is no apt repository yet, so
-`apt upgrade` does not see new releases: install the next `.deb` the same way.
-{{< /tab >}}
-
-{{< tab name="Fedora, RHEL, Alpine" >}}
-Each release also has `.rpm` and `.apk` packages for x86_64 and aarch64:
-
-<!-- x-release-please-start-version -->
-```bash
-version=0.1.0
-sudo dnf install "https://github.com/ehloguild/smtpcheck/releases/download/v${version}/smtpcheck-${version}-1.x86_64.rpm"
-```
+### Debian and Ubuntu
 
 ```bash
-version=0.1.0
-curl -fsSLO "https://github.com/ehloguild/smtpcheck/releases/download/v${version}/smtpcheck_${version}_x86_64.apk"
-apk add --allow-untrusted "smtpcheck_${version}_x86_64.apk"
+url=https://github.com/ehloguild/smtpcheck/releases/latest/download
+curl -fsSLO $url/smtpcheck_$(uname -m).deb
+sudo apt install ./smtpcheck_$(uname -m).deb
 ```
-<!-- x-release-please-end -->
 
-The `.apk` is not signed with an Alpine key, hence `--allow-untrusted`; verify
-it against `checksums.txt` or with `gh attestation verify` first.
-{{< /tab >}}
+### Fedora, RHEL and Amazon Linux
 
-{{< tab name="go install" >}}
-Requires Go 1.26 or later.
+```bash
+url=https://github.com/ehloguild/smtpcheck/releases/latest/download
+sudo dnf install $url/smtpcheck_$(uname -m).rpm
+```
+
+Works on Fedora, RHEL 8 and later, Rocky, Alma and Amazon Linux 2023.
+
+### Alpine
+
+Run as root:
+
+```bash
+url=https://github.com/ehloguild/smtpcheck/releases/latest/download
+wget $url/smtpcheck_$(uname -m).apk
+apk add --allow-untrusted smtpcheck_$(uname -m).apk
+```
+
+`--allow-untrusted` is needed because the package is not signed with an
+Alpine key. [Verify the download](#verify-a-download) first if that matters
+to you.
+
+### Any Linux, without root
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/scripts/install.sh | sh
+```
+
+Installs to `~/.local/bin` after checking the release checksum. Also works on
+macOS and FreeBSD. [Read the script](https://github.com/ehloguild/smtpcheck/blob/main/scripts/install.sh)
+before you run it.
+
+## Windows
+
+1. Open the [latest release](https://github.com/ehloguild/smtpcheck/releases/latest)
+   and download the file that ends in `windows_amd64.zip`
+   (`windows_arm64.zip` on an ARM laptop).
+2. Extract `smtpcheck.exe` into a folder, for example `C:\Tools\smtpcheck`.
+3. Add that folder to your `Path`: open **Edit environment variables for your
+   account** from the Start menu, select **Path**, **Edit**, **New**, and paste
+   the folder.
+4. Open a new terminal.
+
+## With Go
 
 ```bash
 go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@latest
 ```
-{{< /tab >}}
 
-{{< tab name="Install script" >}}
-Downloads the release archive for your platform, verifies it against the
-release's `checksums.txt`, and installs to `~/.local/bin`. Pass a version to
-pin it.
-
-<!-- x-release-please-start-version -->
-```bash
-curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/scripts/install.sh | sh
-curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/scripts/install.sh | sh -s -- v0.1.0
-```
-<!-- x-release-please-end -->
-
-Set `SMTPCHECK_INSTALL_DIR` to install elsewhere. Read the
-[script](https://github.com/ehloguild/smtpcheck/blob/main/scripts/install.sh)
-before piping it to a shell.
-{{< /tab >}}
-
-{{< tab name="Release archives" >}}
-Archives for Linux, macOS, Windows and FreeBSD on amd64 and arm64, and the
-`.deb`, `.rpm` and `.apk` packages, are on the
-[releases page](https://github.com/ehloguild/smtpcheck/releases), with
-`checksums.txt`, SBOMs and build-provenance attestations. Verify an archive or
-a package with the GitHub CLI:
-
-<!-- x-release-please-start-version -->
-```bash
-gh attestation verify smtpcheck_0.1.0_linux_amd64.tar.gz --repo ehloguild/smtpcheck
-```
-<!-- x-release-please-end -->
-{{< /tab >}}
-
-{{< tab name="Run once" >}}
-Run without installing, with a Go toolchain:
+Requires Go 1.26 or later. Or run it once without installing:
 
 ```bash
 go run github.com/ehloguild/smtpcheck/cmd/smtpcheck@latest smtp.example.com:587
 ```
-{{< /tab >}}
 
-{{< tab name="Go library" >}}
-The library has no dependencies outside the Go standard library.
+## Check that it works
+
+```bash
+smtpcheck --version
+```
+
+<!-- x-release-please-start-version -->
+```text
+smtpcheck v0.1.0
+```
+<!-- x-release-please-end -->
+
+Next: [probe your first server](../quickstart/).
+
+## Update and uninstall
+
+| Installed with  | Update                          | Uninstall                                   |
+| --------------- | ------------------------------- | ------------------------------------------- |
+| Homebrew        | `brew upgrade smtpcheck`        | `brew uninstall smtpcheck`                  |
+| `.deb`          | Run the install commands again  | `sudo apt remove smtpcheck`                 |
+| `.rpm`          | Run the install command again   | `sudo dnf remove smtpcheck`                 |
+| `.apk`          | Run the install commands again  | `apk del smtpcheck`                         |
+| Install script  | Run the script again            | `rm ~/.local/bin/smtpcheck`                 |
+| Windows zip     | Replace `smtpcheck.exe`         | Delete the folder and remove it from `Path` |
+| `go install`    | Run `go install` again          | `rm "$(go env GOPATH)/bin/smtpcheck"`       |
+
+## Troubleshooting
+
+**`smtpcheck: command not found` after the install script.** `~/.local/bin`
+is not on your `PATH`. Add it, then open a new terminal (use `~/.bashrc`
+instead of `~/.zshrc` if your shell is bash):
+
+```bash
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
+```
+
+**`smtpcheck: command not found` after `go install`.** Add Go's bin folder
+the same way:
+
+```bash
+echo 'export PATH="$(go env GOPATH)/bin:$PATH"' >> ~/.zshrc
+```
+
+**`curl: command not found` on Debian or Ubuntu.** Install it with
+`sudo apt install curl`, then run the install commands again.
+
+**macOS says smtpcheck "cannot be opened".** The file was downloaded with a
+browser, which marks it as quarantined. Install with Homebrew instead, or
+clear the mark: `xattr -d com.apple.quarantine ./smtpcheck`.
+
+## Verify a download
+
+Every release file has a build-provenance attestation and a line in
+`checksums.txt`. With the [GitHub CLI](https://cli.github.com/), check any
+file you downloaded:
+
+```bash
+gh attestation verify smtpcheck_x86_64.deb --repo ehloguild/smtpcheck
+```
+
+Homebrew and the install script run these checks for you.
+
+## Pin a version
+
+For CI and reproducible setups, install an exact version instead of the
+latest:
+
+<!-- x-release-please-start-version -->
+```bash
+go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@v0.1.0
+curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/scripts/install.sh | sh -s -- v0.1.0
+```
+<!-- x-release-please-end -->
+
+Every version's files are on the
+[releases page](https://github.com/ehloguild/smtpcheck/releases).
+
+## Use the Go library
 
 ```bash
 go get github.com/ehloguild/smtpcheck
 ```
 
-```go
-import "github.com/ehloguild/smtpcheck"
-```
-{{< /tab >}}
-
-{{< /tabs >}}
-
-{{< callout type="info" >}}
-The macOS binary is not signed or notarized. macOS blocks it only when it
-arrives with a quarantine flag, which browsers set on downloads. Homebrew,
-`go install`, the install script and `curl` do not set it.
-{{< /callout >}}
-
-## Check the installation
-
-```bash
-smtpcheck --version
-```
+No dependencies outside the Go standard library. See
+[Embed the Go library](../guides/go-library/).

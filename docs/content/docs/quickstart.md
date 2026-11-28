@@ -8,12 +8,14 @@ description: Install smtpcheck and probe an SMTP server in under a minute.
 
 ### Install
 
+On macOS, or Linux with Homebrew:
+
 ```bash
-go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@latest
+brew install ehloguild/tap/smtpcheck
 ```
 
-No Go toolchain? See [Installation](../installation) for the install script
-and release archives.
+Debian, Ubuntu, Fedora, Alpine, Windows or Go:
+[one command for your system](../installation/).
 
 ### Probe a server
 

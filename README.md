@@ -36,16 +36,13 @@ smtp.example.com:587  starttls
 
 ## Install
 
+macOS, or Linux with Homebrew:
+
 ```
 brew install ehloguild/tap/smtpcheck
 ```
 
-```
-go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@latest
-```
-
-`.deb`, `.rpm` and `.apk` packages, the install script, release archives and
-the library:
+Debian, Ubuntu, Fedora, Alpine, Windows or Go: one command for your system in
 [Installation](https://ehloguild.github.io/smtpcheck/docs/installation/).
 
 ## Use
