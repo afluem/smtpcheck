@@ -821,9 +821,7 @@ a.hextra-feature-card:hover {
   align-items: center;
   gap: var(--eg-space-2);
   max-width: 100%;
-  padding: var(--eg-space-2) var(--eg-space-3);
-  overflow-x: auto;
-  white-space: nowrap;
+  padding: var(--eg-space-1) var(--eg-space-1) var(--eg-space-1) var(--eg-space-3);
   background: var(--eg-color-surface-sunken);
   border: 1px dashed var(--eg-color-line-strong);
   border-radius: var(--eg-radius-md);
@@ -831,6 +829,45 @@ a.hextra-feature-card:hover {
   font-family: var(--eg-font-family-mono);
   font-size: var(--eg-text-data-size);
   line-height: var(--eg-text-data-line-height);
+}
+
+.eg-install code {
+  min-width: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+  font: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+.eg-copy {
+  flex: none;
+  height: var(--eg-size-control-sm);
+  padding: 0 var(--eg-space-3);
+  background: var(--eg-color-surface-raised);
+  border: 1px solid var(--eg-color-line-strong);
+  border-radius: var(--eg-radius-sm);
+  color: var(--eg-color-ink);
+  font-family: var(--eg-font-family-sans);
+  font-size: var(--eg-text-label-size);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--eg-duration-fast) var(--eg-easing-out);
+}
+
+.eg-copy:hover {
+  background: var(--eg-color-surface-hover);
+}
+
+.eg-copy:focus-visible {
+  outline: 2px solid var(--eg-color-focus);
+  outline-offset: 2px;
+}
+
+.eg-copy[data-copied] {
+  color: var(--eg-color-ok);
+  border-color: var(--eg-color-ok);
 }
 
 .eg-note {

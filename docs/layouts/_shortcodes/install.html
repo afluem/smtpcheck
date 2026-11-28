@@ -1,1 +1,2 @@
-<div class="eg-install not-prose"><span class="eg-prompt" aria-hidden="true">$</span><code>{{ .Get "command" }}</code></div>
+{{- $command := .Get "command" -}}
+<div class="eg-install not-prose"><span class="eg-prompt" aria-hidden="true">$</span><code>{{ $command }}</code><button type="button" class="eg-copy" data-copy="{{ $command }}" aria-label="Copy the command {{ $command }}">Copy</button></div>
