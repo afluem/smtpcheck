@@ -1,0 +1,12 @@
+{
+  "name": "smtpcheck",
+  "version": "0.1.0",
+  "description": "Inspect SMTP servers without sending mail: TLS, certificates, EHLO extensions and failures, through the smtpcheck CLI.",
+  "author": {
+    "name": "EHLO Guild",
+    "url": "https://github.com/ehloguild"
+  },
+  "homepage": "https://github.com/ehloguild/smtpcheck",
+  "repository": "https://github.com/ehloguild/smtpcheck",
+  "license": "Apache-2.0"
+}

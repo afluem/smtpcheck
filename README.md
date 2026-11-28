@@ -65,12 +65,41 @@ health check for a relay.
 go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@latest
 ```
 
+Without Go, the script downloads the release archive for your platform and
+verifies it against `checksums.txt` before installing to `~/.local/bin`:
+
+```
+curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/install.sh | sh
+```
+
+Release archives for Linux, macOS, Windows and FreeBSD are on the
+[releases page](https://github.com/ehloguild/smtpcheck/releases), with
+checksums, SBOMs and build provenance
+(`gh attestation verify <file> --repo ehloguild/smtpcheck`). To run it once
+without installing: `go run github.com/ehloguild/smtpcheck/cmd/smtpcheck@latest host:port`.
+
 As a library (Go 1.26 or later, no dependencies outside the standard
 library):
 
 ```
 go get github.com/ehloguild/smtpcheck
 ```
+
+## Use with AI agents
+
+Give your coding agent the skill, so it knows when smtpcheck applies and how
+to read the result:
+
+```
+npx skills add ehloguild/smtpcheck
+```
+
+In Claude Code: `/plugin install smtpcheck --marketplace ehloguild/smtpcheck`.
+Agents then run `smtpcheck host:port --json`. stdout is always one JSON
+object (the [report](docs/json.md), or `{"error": ...}` for invalid input),
+every failure carries a `hint` and a `doc_url`, and the format is versioned
+by a [JSON Schema](schema/report/v1.json). See [docs/agents.md](docs/agents.md)
+and [llms.txt](llms.txt).
 
 ## First probe
 
@@ -81,9 +110,14 @@ if err != nil {
 }
 if report.Failure != nil {
 	fmt.Println("stopped at", report.Failure.Stage, report.Failure.Kind, report.Failure.Err)
+	fmt.Println("next:", report.Failure.Hint)
 }
 fmt.Println(report.TLS.Authenticated(), report.Supports("SMTPUTF8"))
 ```
+
+To treat a failed session as an error, return `report.Err()`. It is nil when
+the session ran through QUIT. Do not return `report.Failure` directly, because
+a nil `*Failure` stored in an `error` is not a nil error.
 
 The port is required. Use 25 for MX servers, 587 for submission and 465 for
 submission over implicit TLS. On port 465 the probe uses implicit TLS
@@ -105,7 +139,8 @@ What the server did is evidence, not an error:
 - `report.Failure` is `nil` when every planned stage ran through QUIT.
   Otherwise it names the `Stage` that stopped the session, a `Kind`
   (`refused`, `timeout`, `rejected`, `protocol`, `tls`, ...), and the
-  underlying `Err`. `errors.Is` and `errors.As` work on it.
+  underlying `Err`. `errors.Is` and `errors.As` work on it. `Hint` suggests
+  what to check next.
 - `report.Stages` lists only the stages that were attempted. A stage that is
   missing was not reached. A stage that ran but was rejected has `Err` set,
   even when the session continued (EHLO rejected, then HELO).
@@ -123,24 +158,14 @@ It says nothing about whether mail sent through it will be delivered.
 
 ### Findings
 
-`report.Findings` lists observations with stable codes. They carry no
-severity, because whether one matters depends on what you need. An MX
-server on port 25 and a submission server on 587 have different
-requirements.
-
-| Code | Meaning |
-|---|---|
-| `starttls_not_advertised` | STARTTLS mode, but EHLO did not offer it; the session stayed in plaintext |
-| `starttls_rejected` | STARTTLS was offered, then refused |
-| `data_after_starttls_reply` | bytes arrived after the STARTTLS reply and before TLS; they were discarded ([STARTTLS response injection](https://nostarttls.secvuln.info/)) |
-| `extensions_changed_after_tls` | the extensions differ before and after TLS (often AUTH appearing only after TLS) |
-| `certificate_untrusted` | the chain does not verify against the roots |
-| `certificate_expired`, `certificate_not_yet_valid` | a certificate in the chain is outside its validity period |
-| `certificate_hostname_mismatch` | the leaf is not valid for the expected name |
-| `tls_version_deprecated` | TLS 1.0 or 1.1 negotiated (RFC 8996) |
-| `helo_fallback_used` | EHLO was rejected and HELO worked, so no extensions are known |
-| `reply_line_too_long` | a reply line exceeded the 512 bytes RFC 5321 allows |
-| `bare_lf_line_ending` | a reply line ended in LF instead of CRLF |
+`report.Findings` lists observations with stable codes, such as
+`starttls_not_advertised`, `certificate_expired`,
+`certificate_hostname_mismatch` and `extensions_changed_after_tls`. They carry
+no severity, because whether one matters depends on what you need: an MX
+server on port 25 and a submission server on 587 have different requirements.
+Every code and every failure kind, with what it means and what to check, is
+listed in [docs/findings.md](docs/findings.md). `smtpcheck.FindingCodes()`
+returns the same list.
 
 ## Examples
 
@@ -197,23 +222,29 @@ smtpcheck [flags] host:port
   --helo name        EHLO name (default: the local address, as in [192.0.2.10])
   --servername name  name for SNI and the certificate check
   --cafile file      verify against these PEM roots instead of the system roots
+  --fail-on codes    exit 3 if one of these finding codes is reported ("any" for all)
   -4, -6             use only IPv4 or only IPv6
 ```
 
 | Exit code | Meaning |
 |---|---|
-| 0 | the session ran through QUIT; findings do not change this |
+| 0 | the session ran through QUIT; findings do not change this unless `--fail-on` is set |
 | 1 | the session stopped early; the output says where and why |
 | 2 | invalid usage, target or flag value |
+| 3 | the session ran through QUIT, but a finding listed in `--fail-on` was reported |
 | 130 | interrupted |
 
-With `--json`, stdout carries only the report and messages go to stderr.
+With `--json`, stdout carries exactly one JSON object and messages go to
+stderr. The object is the report, or
+`{"error": {"code": ..., "message": ...}}` for exit code 2. The full flag
+reference is [docs/cli.md](docs/cli.md).
 Human output uses color only on a terminal, and never when `NO_COLOR` is
 set. Server text is escaped before it reaches the terminal, so a hostile
 banner cannot inject control sequences.
 
 ```
 smtpcheck mx.example.com:25 --json | jq '.findings[].code'
+smtpcheck smtp.example.com:587 --fail-on certificate_expired,certificate_untrusted
 ```
 
 ## Behavior and limits
@@ -222,7 +253,10 @@ smtpcheck mx.example.com:25 --json | jq '.findings[].code'
   No MAIL, RCPT, AUTH, VRFY or EXPN.
 - **No hidden traffic:** no retries, no redirects, and no network requests
   other than resolving the target and the one SMTP session. Each resolved
-  address is tried in order until one connects.
+  address is tried in order until one connects. While more than one address
+  remains, each attempt gets an equal share of the remaining time (at least
+  2 seconds), so an IPv6 address that drops packets cannot use up the whole
+  timeout before IPv4 is tried.
 - **Timeout:** one deadline covers the whole probe, from DNS to QUIT (30
   seconds by default). If it expires, that is reported as
   `Failure.Kind == "timeout"`. It means no answer arrived in time, not that

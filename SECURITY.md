@@ -32,6 +32,8 @@ those servers send as untrusted. In scope:
   check that passes for a name the certificate does not cover;
 - command injection through `HelloName`, `ServerName` or the target;
 - terminal escape injection through server text in the CLI output;
+- `install.sh` installing a file that does not match the release's
+  `checksums.txt`;
 - goroutine or connection leaks after cancellation.
 
 Out of scope, as documented responsibilities of the embedding application:

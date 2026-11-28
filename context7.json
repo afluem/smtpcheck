@@ -1,0 +1,13 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "smtpcheck",
+  "description": "Go library and CLI that inspects an SMTP endpoint without sending mail and returns a structured report: stages, EHLO extensions before and after TLS, TLS and certificate evidence, findings with stable codes.",
+  "excludeFolders": ["research", "dist", "internal", "cmd/smtpcheck/testdata", ".github"],
+  "rules": [
+    "smtpcheck never sends mail; use it to diagnose SMTP connectivity, TLS and certificates, not deliverability.",
+    "The target is always host:port with an explicit port: 25 for MX, 587 for submission with STARTTLS, 465 for implicit TLS.",
+    "From the CLI run `smtpcheck host:port --json`; read `failure` (stage, kind, hint) first, then `tls.authenticated`, then `findings[].code`.",
+    "In Go, Probe returns an error only for invalid input or a canceled context; server problems are in Report.Failure. Return report.Err(), not report.Failure, as an error.",
+    "A connect timeout on port 25 from a laptop or cloud VM usually means outbound port 25 is blocked on that network."
+  ]
+}

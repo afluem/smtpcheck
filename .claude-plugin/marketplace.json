@@ -1,0 +1,17 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "ehloguild",
+  "description": "Building blocks for email infrastructure from EHLO Guild.",
+  "owner": {
+    "name": "EHLO Guild",
+    "url": "https://github.com/ehloguild"
+  },
+  "plugins": [
+    {
+      "name": "smtpcheck",
+      "description": "Inspect SMTP servers without sending mail: TLS, certificates, EHLO extensions and failures.",
+      "source": "./",
+      "category": "development"
+    }
+  ]
+}

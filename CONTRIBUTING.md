@@ -20,8 +20,15 @@ just          # list recipes
 just check    # gofmt, go vet, staticcheck, race tests, govulncheck
 just check-ci # check plus go mod tidy and a 30s fuzz pass (what CI runs)
 just fuzz     # fuzz the reply parser (default 60s)
-just golden   # rewrite CLI golden files after an intended output change
+just golden   # regenerate golden files and generated docs after an intended change
+just build    # build bin/smtpcheck
 ```
+
+Generated files: `docs/findings.md` and `skills/smtpcheck/references/codes.md`
+come from `catalog.go`, and `docs/cli.md` comes from `smtpcheck -h`. Tests
+fail when they drift; edit the source and run `just golden`. JSON output must
+match `schema/report/v1.json` (`TestReportMatchesSchema`). Coding agents
+should read [AGENTS.md](AGENTS.md).
 
 Tests run against the scripted server in `internal/smtptest` and
 certificates generated at test time. They must not depend on public SMTP
@@ -40,10 +47,17 @@ servers or on the current date.
 
 Maintainers release from `main` after `just check-ci` passes in CI:
 
-1. Write the release notes: added, changed and fixed, plus any change to the
-   JSON format or finding codes.
-2. Create an annotated tag `vX.Y.Z` on the release commit and push it.
-3. Publish a GitHub release for the tag with those notes.
+1. Set `version` in `.claude-plugin/plugin.json` to the release version
+   without the `v`, in the release commit.
+2. Create an annotated tag `vX.Y.Z` on that commit and push it. The `release`
+   workflow runs `just check-ci`, builds the archives with GoReleaser
+   (`.goreleaser.yaml`), and publishes checksums, SBOMs and build-provenance
+   attestations to a draft GitHub release.
+3. Edit the draft notes (added, changed, fixed, and any change to the JSON
+   format or finding codes) and publish the release.
+
+To try the pipeline locally: `goreleaser release --snapshot --clean --skip=sbom`
+(GoReleaser v2.20.3).
 
 Until v1.0, a minor version may change the API. After v1.0, the Go API, the
 JSON field names and the finding codes follow semantic versioning.
