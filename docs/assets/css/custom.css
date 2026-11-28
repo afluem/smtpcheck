@@ -129,6 +129,7 @@
   --eg-color-stamp-paper: #fbf8f1;
   --eg-color-on-stamp-kraft: #1c1914;
   --eg-color-stamp-reply: #ff9478;
+  --eg-color-stamp-edge: #d8ccb3;
   --eg-shadow-sm: 0 0 0 1px #d8ccb3;
   --eg-shadow-lg: 0 0 0 1px #bcae90, 0 14px 32px -8px #1c191433;
   --eg-shadow-stamp: 3px 3px 0 0 #1c1914;
@@ -172,6 +173,7 @@
   --eg-color-stamp-paper: #fbf8f1;
   --eg-color-on-stamp-kraft: #1c1914;
   --eg-color-stamp-reply: #ff9478;
+  --eg-color-stamp-edge: #d8ccb3;
   --eg-shadow-sm: 0 0 0 1px #2a3143;
   --eg-shadow-lg: 0 0 0 1px #3b4459, 0 14px 32px -6px #000000cc;
   --eg-shadow-stamp: 3px 3px 0 0 #000000;
