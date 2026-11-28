@@ -29,6 +29,7 @@ status 2, so a typo cannot silently disable a check.
 
 ## GitHub Actions
 
+<!-- x-release-please-start-version -->
 ```yaml
 jobs:
   smtp:
@@ -40,6 +41,7 @@ jobs:
       - run: go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@v0.1.0
       - run: smtpcheck smtp.example.com:587 --fail-on certificate_expired,starttls_not_advertised
 ```
+<!-- x-release-please-end -->
 
 Pin `actions/setup-go` by commit SHA in your own workflows. Outbound port 25
 is often blocked on hosted CI runners, so check submission ports from CI.

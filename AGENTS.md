@@ -39,11 +39,21 @@ want the [agents guide](https://ehloguild.github.io/smtpcheck/docs/guides/ai-age
   run the kit again.
 - `scripts/install.sh`: the release installer.
 - `.goreleaser.yaml`: release archives and the `.deb`, `.rpm` and `.apk`
-  packages (`nfpms`). `.github/workflows/homebrew.yml` runs when a release is
-  published and asks `ehloguild/homebrew-tap` to render and test the formula.
+  packages (`nfpms`), attached to the release that release-please publishes
+  (`release-please-config.json`, `.release-please-manifest.json`,
+  `CHANGELOG.md`). `.github/workflows/release.yml` runs release-please on
+  every push to `main`, builds and attests the artifacts when a release is
+  created, then calls `homebrew.yml`, which asks `ehloguild/homebrew-tap` to
+  render and test the formula.
 
 ## Rules
 
+- Commit titles are Conventional Commits (`<type>(<scope>): <summary>`,
+  lowercase summary, at most 80 characters) and choose the next release
+  version through release-please; CI runs `just commit-check`. A breaking
+  change carries `!` and a `BREAKING CHANGE:` footer with how to migrate.
+  Never edit `CHANGELOG.md`, `.release-please-manifest.json` or the version
+  in `.claude-plugin/plugin.json` by hand.
 - No dependencies outside the standard library in the root module.
 - Tests use `internal/smtptest` and never the network or the current date;
   DNS goes through `smtptest.Resolver`.

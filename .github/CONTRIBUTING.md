@@ -52,23 +52,37 @@ servers or on the current date.
 
 ## Releases
 
-Maintainers release from `main` after `just check-ci` passes in CI:
+Releases are automated with [release-please](https://github.com/googleapis/release-please).
+Every push to `main` updates a release pull request that holds the next
+version, its `CHANGELOG.md` section and the version in
+`.claude-plugin/plugin.json` and in the versioned examples of the docs, all
+computed from the commit titles since the last release:
 
-1. Set `version` in `.claude-plugin/plugin.json` to the release version
-   without the `v`, in the release commit.
-2. Create an annotated tag `vX.Y.Z` on that commit and push it. The `release`
-   workflow runs `just check-ci`, builds the archives and the `.deb`, `.rpm`
-   and `.apk` packages with GoReleaser (`.goreleaser.yaml`), and publishes
-   checksums, SBOMs and build-provenance attestations to a draft GitHub
-   release.
-3. Edit the draft notes (added, changed, fixed, and any change to the JSON
-   format or finding codes) and publish the release.
-4. Publishing runs the `homebrew` workflow, which asks `ehloguild/homebrew-tap`
-   to verify the archives and open a pull request with the new formula. Merge
-   that pull request to publish the version to Homebrew. To retry, run the
-   `homebrew` workflow by hand with the tag.
+- `feat` raises the minor version, `fix` and `perf` the patch version;
+- before 1.0, a breaking change (`!` after the type, and a
+  `BREAKING CHANGE:` footer saying how to migrate) raises the minor version
+  and is listed under Breaking changes. release-please reads the footer from
+  the commit on `main`, so a squash merge keeps the body and footer, not only
+  the title;
+- `docs`, `build`, `ci`, `chore`, `refactor` and `test` release nothing and
+  stay out of the changelog.
 
-To try the pipeline locally: `goreleaser release --snapshot --clean --skip=sbom`
+Merging the release pull request tags the version and publishes its GitHub
+release. The same `release` workflow then runs `just check-ci`, lets
+GoReleaser (`.goreleaser.yaml`) attach the archives, the `.deb`, `.rpm` and
+`.apk` packages, `checksums.txt` and SBOMs to that release, and signs a build
+provenance attestation for everything in `checksums.txt`. Last, it calls the
+`homebrew` workflow, which asks `ehloguild/homebrew-tap` through the EHLO
+Guild release GitHub App to verify the archives and open a pull request with
+the new formula; merging that pull request publishes the version to
+`brew install ehloguild/tap/smtpcheck`. To retry the Homebrew step, run the
+`homebrew` workflow by hand with the tag.
+
+Since commit titles choose the version, CI rejects a title outside
+`<type>(<scope>): <summary>` with a lowercase summary of at most 80
+characters; `just commit-check <range>` runs the same check locally.
+
+To try the build locally: `goreleaser release --snapshot --clean --skip=sbom`
 (GoReleaser v2.20.3).
 
 Until v1.0, a minor version may change the API. After v1.0, the Go API, the

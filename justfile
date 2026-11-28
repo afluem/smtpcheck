@@ -62,3 +62,20 @@ docs:
 [doc("Build the documentation site into docs/public")]
 docs-build:
     cd docs && go run {{hugo}} --gc --minify
+
+[doc("Check that every commit title in a range is a Conventional Commit, as CI does")]
+commit-check range:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    pattern='^(feat|fix|perf|revert|docs|build|ci|chore|refactor|test)(\([a-z0-9-]+\))?!?: [^A-Z].*$'
+    failed=0
+    while IFS= read -r line; do
+      sha="${line%% *}"; title="${line#* }"
+      [[ "$title" == Merge\ * ]] && continue
+      if [[ ! "$title" =~ $pattern ]]; then
+        echo "$sha: \"$title\" is not <type>(<scope>): <summary> with a lowercase summary" >&2; failed=1
+      elif (( ${#title} > 80 )); then
+        echo "$sha: \"$title\" is longer than 80 characters" >&2; failed=1
+      fi
+    done < <(git log --format='%h %s' "{{range}}")
+    exit "$failed"
