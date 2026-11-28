@@ -20,7 +20,7 @@ follows the Agent Skills format, so Codex, Copilot and Cursor read it too.
 
 ```bash
 go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@latest
-curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/scripts/install.sh | sh
 go run github.com/ehloguild/smtpcheck/cmd/smtpcheck@latest host:port --json
 ```
 

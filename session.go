@@ -1,10 +1,14 @@
 package smtpcheck
 
 import (
+	"strconv"
+	"strings"
+
 	"context"
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"github.com/ehloguild/smtpcheck/internal/reply"
 	"io"
 	"net"
 	"net/netip"
@@ -19,7 +23,7 @@ type session struct {
 	r      *Report
 	raw    net.Conn
 	conn   net.Conn
-	rr     *replyReader
+	rr     *reply.Reader
 	used   int
 	hello  string
 }
@@ -42,7 +46,7 @@ func (s *session) run() {
 	if s.cfg.mode == TLSImplicit && !s.handshake() {
 		return
 	}
-	s.rr = newReplyReader(s.conn, &s.used)
+	s.rr = reply.NewReader(s.conn, &s.used)
 	if !s.greet() || !s.sayHello() {
 		return
 	}
@@ -187,7 +191,7 @@ func (s *session) sayHello() bool {
 	s.record(st)
 	s.r.Extensions = &Extensions{Source: "HELO", List: []Extension{}}
 	s.addFinding(FindingHELOFallbackUsed, StageHELO,
-		fmt.Sprintf("EHLO was rejected with %s and HELO succeeded, so the server advertised no extensions.", quoteTrunc(rep.String())))
+		fmt.Sprintf("EHLO was rejected with %s and HELO succeeded, so the server advertised no extensions.", reply.Quote(rep.String())))
 	return true
 }
 
@@ -206,21 +210,21 @@ func (s *session) startTLS() bool {
 			st.Err = err
 			s.record(st)
 			s.addFinding(FindingSTARTTLSRejected, StageSTARTTLS,
-				fmt.Sprintf("STARTTLS was advertised but the server replied %s, so the session stayed in plaintext.", quoteTrunc(rep.String())))
+				fmt.Sprintf("STARTTLS was advertised but the server replied %s, so the session stayed in plaintext.", reply.Quote(rep.String())))
 			return true
 		}
 		s.fail(st, err)
 		return false
 	}
 	s.record(st)
-	if n := s.rr.buffered(); n > 0 {
+	if n := s.rr.Buffered(); n > 0 {
 		s.addFinding(FindingDataAfterSTARTTLSReply, StageSTARTTLS,
 			fmt.Sprintf("The server sent %d bytes after its STARTTLS reply and before the TLS handshake. The probe discarded them; data at this point is not protected by TLS.", n))
 	}
 	if !s.handshake() {
 		return false
 	}
-	s.rr = newReplyReader(s.conn, &s.used)
+	s.rr = reply.NewReader(s.conn, &s.used)
 	st, rep, err = s.exchange(StageEHLOTLS, "EHLO "+s.hello)
 	if err == nil {
 		err = expect(rep, 250)
@@ -263,17 +267,18 @@ func (s *session) exchange(name StageName, cmd string) (Stage, Reply, error) {
 			return st, Reply{}, err
 		}
 	}
-	rep, notes, err := s.rr.read()
+	raw, notes, err := s.rr.Read()
+	rep := Reply(raw)
 	st.Duration = time.Since(start)
 	if rep.Lines != nil {
 		r := rep
 		st.Reply = &r
 	}
-	if notes.longestLine > rfcMaxLineLength {
+	if notes.LongestLine > reply.RFCMaxLineLength {
 		s.addFinding(FindingReplyLineTooLong, name,
-			fmt.Sprintf("A reply line was %d bytes; RFC 5321 section 4.5.3.1.5 allows 512 including CRLF.", notes.longestLine))
+			fmt.Sprintf("A reply line was %d bytes; RFC 5321 section 4.5.3.1.5 allows 512 including CRLF.", notes.LongestLine))
 	}
-	if notes.bareLF {
+	if notes.BareLF {
 		s.addFinding(FindingBareLFLineEnding, name, "A reply line ended with LF instead of CRLF (RFC 5321 section 2.3.8).")
 	}
 	return st, rep, err
@@ -299,9 +304,9 @@ func (s *session) addFinding(code FindingCode, stage StageName, msg string) {
 	s.r.Findings = append(s.r.Findings, Finding{Code: code, Stage: stage, Message: msg})
 }
 
-type rejectedError struct{ reply Reply }
+type rejectedError struct{ rep Reply }
 
-func (e *rejectedError) Error() string { return "server replied " + quoteTrunc(e.reply.String()) }
+func (e *rejectedError) Error() string { return "server replied " + reply.Quote(e.rep.String()) }
 
 func expect(rep Reply, code int) error {
 	switch {
@@ -310,7 +315,7 @@ func expect(rep Reply, code int) error {
 	case rep.Code >= 400:
 		return &rejectedError{rep}
 	}
-	return protocolErrorf("expected reply code %d, got %s", code, quoteTrunc(rep.String()))
+	return reply.Errorf("expected reply code %d, got %s", code, reply.Quote(rep.String()))
 }
 
 func isRejection(err error) bool {
@@ -342,7 +347,7 @@ func (s *session) classify(stage StageName, err error) (FailureKind, error) {
 	}
 	var (
 		dnsErr *net.DNSError
-		perr   *protocolError
+		perr   *reply.ProtocolError
 		terr   *timeoutError
 	)
 	switch {
@@ -352,7 +357,7 @@ func (s *session) classify(stage StageName, err error) (FailureKind, error) {
 		return FailureRejected, err
 	case errors.As(err, &perr):
 		return FailureProtocol, err
-	case errors.Is(err, errLineTooLong), errors.Is(err, errTooManyLines), errors.Is(err, errSessionTooLarge):
+	case errors.Is(err, reply.ErrLineTooLong), errors.Is(err, reply.ErrTooManyLines), errors.Is(err, reply.ErrSessionTooLarge):
 		return FailureLimit, err
 	case errors.As(err, &dnsErr), errors.Is(err, errNoAddresses):
 		return FailureDNS, err
@@ -384,4 +389,104 @@ func addressLiteral(a net.Addr) string {
 		return "[" + ip.String() + "]"
 	}
 	return "[IPv6:" + ip.String() + "]"
+}
+
+func (s *session) tlsFindings(now time.Time) {
+	t := s.r.TLS
+	if t.TrustErr != nil {
+		roots := "system roots"
+		if s.cfg.roots != nil {
+			roots = "configured RootCAs"
+		}
+		s.addFinding(FindingCertificateUntrusted, StageTLS,
+			fmt.Sprintf("The certificate chain did not verify against the %s: %v", roots, t.TrustErr))
+	}
+	for _, c := range t.Certificates {
+		switch {
+		case now.After(c.NotAfter):
+			s.addFindingAlways(FindingCertificateExpired, StageTLS,
+				fmt.Sprintf("The certificate %q expired at %s, %s before the probe.", c.Subject, c.NotAfter.Format(time.RFC3339), humanDuration(now.Sub(c.NotAfter))))
+		case now.Before(c.NotBefore):
+			s.addFindingAlways(FindingCertificateNotYetValid, StageTLS,
+				fmt.Sprintf("The certificate %q is not valid until %s, %s after the probe.", c.Subject, c.NotBefore.Format(time.RFC3339), humanDuration(c.NotBefore.Sub(now))))
+		}
+	}
+	if t.HostnameErr != nil {
+		s.addFinding(FindingCertificateHostnameMismatch, StageTLS,
+			fmt.Sprintf("The certificate is not valid for %s: %v", t.Identity, t.HostnameErr))
+	}
+	if t.Version < tls.VersionTLS12 {
+		s.addFinding(FindingTLSVersionDeprecated, StageTLS,
+			fmt.Sprintf("The server negotiated %s although TLS 1.3 was offered; RFC 8996 deprecates TLS 1.0 and 1.1.", tls.VersionName(t.Version)))
+	}
+}
+
+func (s *session) addFindingAlways(code FindingCode, stage StageName, msg string) {
+	s.r.Findings = append(s.r.Findings, Finding{Code: code, Stage: stage, Message: msg})
+}
+
+func (s *session) compareExtensions() {
+	index := func(e *Extensions) map[string]string {
+		m := make(map[string]string, len(e.List))
+		for _, x := range e.List {
+			if x.Keyword == "STARTTLS" {
+				continue
+			}
+			if _, dup := m[x.Keyword]; !dup {
+				m[x.Keyword] = strings.Join(x.Params, " ")
+			}
+		}
+		return m
+	}
+	before, after := index(s.r.Extensions), index(s.r.ExtensionsAfterTLS)
+	var added, removed, changed []string
+	for _, x := range s.r.ExtensionsAfterTLS.List {
+		p, ok := before[x.Keyword]
+		switch {
+		case x.Keyword == "STARTTLS":
+		case !ok:
+			added = appendUnique(added, strings.TrimSpace(x.Keyword+" "+after[x.Keyword]))
+		case p != after[x.Keyword]:
+			changed = appendUnique(changed, fmt.Sprintf("%s (%q -> %q)", x.Keyword, p, after[x.Keyword]))
+		}
+	}
+	for _, x := range s.r.Extensions.List {
+		if _, ok := after[x.Keyword]; !ok && x.Keyword != "STARTTLS" {
+			removed = appendUnique(removed, x.Keyword)
+		}
+	}
+	var parts []string
+	if len(added) > 0 {
+		parts = append(parts, "added "+strings.Join(added, ", "))
+	}
+	if len(removed) > 0 {
+		parts = append(parts, "removed "+strings.Join(removed, ", "))
+	}
+	if len(changed) > 0 {
+		parts = append(parts, "changed "+strings.Join(changed, ", "))
+	}
+	if len(parts) > 0 {
+		s.addFinding(FindingExtensionsChangedAfterTLS, StageEHLOTLS,
+			"After TLS the server "+strings.Join(parts, "; ")+".")
+	}
+}
+
+func appendUnique(list []string, v string) []string {
+	for _, x := range list {
+		if x == v {
+			return list
+		}
+	}
+	return append(list, v)
+}
+
+func humanDuration(d time.Duration) string {
+	switch days := int(d.Hours() / 24); {
+	case days >= 2:
+		return strconv.Itoa(days) + " days"
+	case d >= time.Hour:
+		return strconv.Itoa(int(d.Hours())) + " hours"
+	default:
+		return d.Round(time.Second).String()
+	}
 }

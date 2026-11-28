@@ -4,7 +4,7 @@
 
 Use it when mail does not send or arrive, an SMTP connection fails, or a mail server's TLS or certificate needs checking. It never sends mail, authenticates, tests relaying or evaluates SPF/DKIM/DMARC. A connect timeout on port 25 from a laptop or cloud VM usually means outbound port 25 is blocked on that network.
 
-Install: `go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@latest`, or `curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/install.sh | sh`. Agent skill: `npx skills add ehloguild/smtpcheck`; Claude Code: `/plugin install smtpcheck --marketplace ehloguild/smtpcheck`.
+Install: `go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@latest`, or `curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/scripts/install.sh | sh`. Agent skill: `npx skills add ehloguild/smtpcheck`; Claude Code: `/plugin install smtpcheck --marketplace ehloguild/smtpcheck`.
 
 ## Docs
 
@@ -22,5 +22,5 @@ Install: `go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@latest`, or `c
 
 ## Optional
 
-- [Security policy](https://raw.githubusercontent.com/ehloguild/smtpcheck/main/SECURITY.md): limits on hostile servers and responsibilities of embedding services
-- [Contributing](https://raw.githubusercontent.com/ehloguild/smtpcheck/main/CONTRIBUTING.md)
+- [Security policy](https://raw.githubusercontent.com/ehloguild/smtpcheck/main/.github/SECURITY.md): limits on hostile servers and responsibilities of embedding services
+- [Contributing](https://raw.githubusercontent.com/ehloguild/smtpcheck/main/.github/CONTRIBUTING.md)

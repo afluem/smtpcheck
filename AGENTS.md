@@ -15,15 +15,20 @@ want [docs/agents.md](docs/agents.md) instead.
 
 ## Layout
 
-- `probe.go`: `Prober`, `Probe`, `TLSMode`, target and config validation.
-- `session.go`: the SMTP state machine, dialing, error classification.
-- `reply.go`: the bounded SMTP reply reader (fuzzed by `FuzzReadReply`).
-- `report.go`, `json.go`: result types and their JSON encoding.
-- `findings.go`, `catalog.go`: finding detection, and the one catalog that
-  generates the findings docs, the skill reference and `FindingCodes()`.
-- `cmd/smtpcheck`: the CLI; it uses only the public API.
+- `smtpcheck.go`: the entry point: `Probe`, `Prober`, `TLSMode`, target and
+  config validation, `Version`.
+- `report.go`: the result types (`Report`, `Stage`, `Reply`, `Extensions`,
+  `TLS`, `Failure`) and their JSON encoding.
+- `findings.go`: finding codes, failure kinds, and the catalog that generates
+  `docs/findings.md`, the skill reference, `FindingCodes()` and failure hints.
+- `session.go`: the SMTP session: resolve, dial, TLS, commands, error
+  classification and finding detection.
+- `internal/reply`: the bounded reader for untrusted SMTP replies, fuzzed by
+  `FuzzReadReply`.
 - `internal/smtptest`: scripted SMTP server, TLS fixtures, fake DNS resolver.
+- `cmd/smtpcheck`: the CLI; it uses only the public API.
 - `schema/report/v1.json`: the published JSON contract.
+- `scripts/install.sh`: the release installer.
 
 ## Rules
 
@@ -35,8 +40,8 @@ want [docs/agents.md](docs/agents.md) instead.
 - Changing JSON output means updating `schema/report/v1.json`
   (`TestReportMatchesSchema` fails otherwise). Removing a field or changing
   its meaning requires a new `schema_version`.
-- A new finding code or failure kind goes in `catalog.go` with its meaning and
-  what to check, then `just golden`.
+- A new finding code or failure kind goes in the catalog in `findings.go`
+  with its meaning and what to check, then `just golden`.
 - The probe sends only EHLO, HELO, STARTTLS and QUIT. Never add a command that
   sends mail or authenticates.
 - Doc comments on exported identifiers; no other code comments.

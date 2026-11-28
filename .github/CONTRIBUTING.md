@@ -25,10 +25,10 @@ just build    # build bin/smtpcheck
 ```
 
 Generated files: `docs/findings.md` and `skills/smtpcheck/references/codes.md`
-come from `catalog.go`, and `docs/cli.md` comes from `smtpcheck -h`. Tests
+come from the catalog in `findings.go`, and `docs/cli.md` comes from `smtpcheck -h`. Tests
 fail when they drift; edit the source and run `just golden`. JSON output must
 match `schema/report/v1.json` (`TestReportMatchesSchema`). Coding agents
-should read [AGENTS.md](AGENTS.md).
+should read [AGENTS.md](../AGENTS.md).
 
 Tests run against the scripted server in `internal/smtptest` and
 certificates generated at test time. They must not depend on public SMTP

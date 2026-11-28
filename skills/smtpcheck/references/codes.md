@@ -1,6 +1,6 @@
 # Findings and failure kinds
 
-Generated from `catalog.go` by `just golden`. Edit the catalog, not this file.
+Generated from the catalog in `findings.go` by `just golden`. Edit the catalog, not this file.
 
 A finding (`findings[]` in JSON) is an observation from a session. Findings carry no severity:
 whether one matters depends on what the endpoint is for. A failure kind (`failure.kind`) says why a

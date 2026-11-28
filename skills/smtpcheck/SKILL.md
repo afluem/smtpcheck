@@ -17,7 +17,7 @@ mail, authenticates or tests relaying.
 command -v smtpcheck || go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@latest
 ```
 
-Without Go: `curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/install.sh | sh`
+Without Go: `curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/scripts/install.sh | sh`
 (verifies checksums, installs to `~/.local/bin`). One-off without installing:
 `go run github.com/ehloguild/smtpcheck/cmd/smtpcheck@latest host:port --json`.
 

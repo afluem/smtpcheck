@@ -69,7 +69,7 @@ Without Go, the script downloads the release archive for your platform and
 verifies it against `checksums.txt` before installing to `~/.local/bin`:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/scripts/install.sh | sh
 ```
 
 Release archives for Linux, macOS, Windows and FreeBSD are on the

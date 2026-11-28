@@ -1,4 +1,4 @@
-package smtpcheck
+package reply
 
 import (
 	"errors"
@@ -46,19 +46,19 @@ func TestReadReply(t *testing.T) {
 		{name: "eof before reply", in: "", wantErr: io.EOF},
 		{name: "eof mid line", in: "220 hel", wantErr: io.ErrUnexpectedEOF},
 		{name: "eof mid reply", in: "250-a\r\n", want: Reply{Code: 250, Lines: []string{"a"}}, wantErr: io.EOF},
-		{name: "line too long", in: "250 " + strings.Repeat("a", maxLineLength) + "\r\n", wantErr: errLineTooLong},
-		{name: "line at limit", in: "250 " + strings.Repeat("a", maxLineLength-6) + "\r\n",
-			want: Reply{Code: 250, Lines: []string{strings.Repeat("a", maxLineLength-6)}}, longest: maxLineLength},
-		{name: "too many lines", in: strings.Repeat("250-x\r\n", maxReplyLines+10), wantErr: errTooManyLines, wantLines: maxReplyLines},
-		{name: "max lines", in: strings.Repeat("250-x\r\n", maxReplyLines-1) + "250 x\r\n", wantLines: maxReplyLines},
+		{name: "line too long", in: "250 " + strings.Repeat("a", MaxLineLength) + "\r\n", wantErr: ErrLineTooLong},
+		{name: "line at limit", in: "250 " + strings.Repeat("a", MaxLineLength-6) + "\r\n",
+			want: Reply{Code: 250, Lines: []string{strings.Repeat("a", MaxLineLength-6)}}, longest: MaxLineLength},
+		{name: "too many lines", in: strings.Repeat("250-x\r\n", MaxLines+10), wantErr: ErrTooManyLines, wantLines: MaxLines},
+		{name: "max lines", in: strings.Repeat("250-x\r\n", MaxLines-1) + "250 x\r\n", wantLines: MaxLines},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			used := 0
-			rep, notes, err := newReplyReader(strings.NewReader(tt.in), &used).read()
+			rep, notes, err := NewReader(strings.NewReader(tt.in), &used).Read()
 			switch {
 			case tt.wantKind == "protocol":
-				var pe *protocolError
+				var pe *ProtocolError
 				if !errors.As(err, &pe) {
 					t.Fatalf("err = %v, want protocol error", err)
 				}
@@ -78,11 +78,11 @@ func TestReadReply(t *testing.T) {
 			if tt.want.Lines != nil && !reflect.DeepEqual(rep, tt.want) {
 				t.Errorf("reply = %#v, want %#v", rep, tt.want)
 			}
-			if notes.bareLF != tt.wantBare {
-				t.Errorf("bareLF = %v, want %v", notes.bareLF, tt.wantBare)
+			if notes.BareLF != tt.wantBare {
+				t.Errorf("bareLF = %v, want %v", notes.BareLF, tt.wantBare)
 			}
-			if tt.longest > 0 && notes.longestLine != tt.longest {
-				t.Errorf("longestLine = %d, want %d", notes.longestLine, tt.longest)
+			if tt.longest > 0 && notes.LongestLine != tt.longest {
+				t.Errorf("longestLine = %d, want %d", notes.LongestLine, tt.longest)
 			}
 		})
 	}
@@ -92,26 +92,26 @@ func TestReadReplySessionBudget(t *testing.T) {
 	used := 0
 	line := "250-" + strings.Repeat("x", 1000) + "\r\n"
 	in := strings.Repeat(strings.Repeat(line, 60)+"250 end\r\n", 2)
-	rr := newReplyReader(strings.NewReader(in), &used)
-	if _, _, err := rr.read(); err != nil {
+	rr := NewReader(strings.NewReader(in), &used)
+	if _, _, err := rr.Read(); err != nil {
 		t.Fatalf("first reply: %v", err)
 	}
-	if _, _, err := rr.read(); !errors.Is(err, errSessionTooLarge) {
-		t.Fatalf("second reply err = %v, want %v", err, errSessionTooLarge)
+	if _, _, err := rr.Read(); !errors.Is(err, ErrSessionTooLarge) {
+		t.Fatalf("second reply err = %v, want %v", err, ErrSessionTooLarge)
 	}
 }
 
 func TestReadReplySequential(t *testing.T) {
 	used := 0
-	rr := newReplyReader(strings.NewReader("220 hi\r\n250-a\r\n250 b\r\n221 bye\r\n"), &used)
+	rr := NewReader(strings.NewReader("220 hi\r\n250-a\r\n250 b\r\n221 bye\r\n"), &used)
 	for _, want := range []int{220, 250, 221} {
-		rep, _, err := rr.read()
+		rep, _, err := rr.Read()
 		if err != nil || rep.Code != want {
 			t.Fatalf("got %d, %v; want %d", rep.Code, err, want)
 		}
 	}
-	if rr.buffered() != 0 {
-		t.Fatalf("buffered = %d, want 0", rr.buffered())
+	if rr.Buffered() != 0 {
+		t.Fatalf("buffered = %d, want 0", rr.Buffered())
 	}
 }
 
@@ -124,12 +124,12 @@ func FuzzReadReply(f *testing.F) {
 	}
 	f.Fuzz(func(t *testing.T, in []byte) {
 		used := 0
-		rep, notes, err := newReplyReader(strings.NewReader(string(in)), &used).read()
-		if len(rep.Lines) > maxReplyLines {
+		rep, notes, err := NewReader(strings.NewReader(string(in)), &used).Read()
+		if len(rep.Lines) > MaxLines {
 			t.Fatalf("%d lines exceeds limit", len(rep.Lines))
 		}
-		if notes.longestLine > maxLineLength {
-			t.Fatalf("line of %d bytes exceeds limit", notes.longestLine)
+		if notes.LongestLine > MaxLineLength {
+			t.Fatalf("line of %d bytes exceeds limit", notes.LongestLine)
 		}
 		if used > len(in) {
 			t.Fatalf("used %d of %d bytes", used, len(in))
@@ -143,56 +143,4 @@ func FuzzReadReply(f *testing.F) {
 			}
 		}
 	})
-}
-
-func TestParseExtensions(t *testing.T) {
-	rep := Reply{Code: 250, Lines: []string{"mx.test greets you", "size 1000", "AUTH plain LOGIN", "X-UNKNOWN a  b", "", "PIPELINING", "SIZE 2000"}}
-	ext := parseExtensions(rep)
-	want := []Extension{
-		{Keyword: "SIZE", Params: []string{"1000"}},
-		{Keyword: "AUTH", Params: []string{"plain", "LOGIN"}},
-		{Keyword: "X-UNKNOWN", Params: []string{"a", "b"}},
-		{Keyword: "PIPELINING"},
-		{Keyword: "SIZE", Params: []string{"2000"}},
-	}
-	if !reflect.DeepEqual(ext.List, want) {
-		t.Fatalf("List = %#v\nwant %#v", ext.List, want)
-	}
-	if !ext.Has("pipelining") || ext.Has("STARTTLS") {
-		t.Error("Has is not case-insensitive or reports absent keyword")
-	}
-	if n, ok := ext.Size(); !ok || n != 1000 {
-		t.Errorf("Size = %d, %v; want first SIZE 1000", n, ok)
-	}
-	if got := ext.AuthMechanisms(); !reflect.DeepEqual(got, []string{"PLAIN", "LOGIN"}) {
-		t.Errorf("AuthMechanisms = %v", got)
-	}
-	var nilExt *Extensions
-	if nilExt.Has("SIZE") || nilExt.AuthMechanisms() != nil {
-		t.Error("nil Extensions must report nothing")
-	}
-}
-
-func TestExtensionsSize(t *testing.T) {
-	tests := []struct {
-		params []string
-		want   int64
-		ok     bool
-	}{
-		{nil, 0, true},
-		{[]string{"0"}, 0, true},
-		{[]string{"35882577"}, 35882577, true},
-		{[]string{"-1"}, 0, false},
-		{[]string{"10MB"}, 0, false},
-		{[]string{"99999999999999999999999"}, 0, false},
-	}
-	for _, tt := range tests {
-		ext := &Extensions{List: []Extension{{Keyword: "SIZE", Params: tt.params}}}
-		if got, ok := ext.Size(); got != tt.want || ok != tt.ok {
-			t.Errorf("Size(%v) = %d, %v; want %d, %v", tt.params, got, ok, tt.want, tt.ok)
-		}
-	}
-	if _, ok := (&Extensions{}).Size(); ok {
-		t.Error("Size without SIZE must report false")
-	}
 }

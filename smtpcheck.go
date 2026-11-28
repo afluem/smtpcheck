@@ -31,8 +31,10 @@ import (
 	"fmt"
 	"net"
 	"net/netip"
+	"runtime/debug"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -359,3 +361,34 @@ func (p *Prober) config(t target) (config, error) {
 	}
 	return cfg, nil
 }
+
+const modulePath = "github.com/ehloguild/smtpcheck"
+
+var buildVersion string
+
+var moduleVersion = sync.OnceValue(func() string {
+	if buildVersion != "" {
+		return buildVersion
+	}
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		return "(unknown)"
+	}
+	if info.Main.Path == modulePath && info.Main.Version != "" {
+		return info.Main.Version
+	}
+	for _, d := range info.Deps {
+		if d.Path == modulePath {
+			if d.Replace != nil && d.Replace.Version != "" {
+				return d.Replace.Version
+			}
+			return d.Version
+		}
+	}
+	return "(devel)"
+})
+
+// Version returns the version of the smtpcheck module in the running binary,
+// for example "v0.1.0", or "(devel)" for a build from a local checkout. It is
+// emitted as "smtpcheck_version" in the JSON report.
+func Version() string { return moduleVersion() }

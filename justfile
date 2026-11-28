@@ -43,7 +43,7 @@ tidy-check:
 
 [doc("Fuzz the SMTP reply parser")]
 fuzz time="60s":
-    go test -run='^$' -fuzz=FuzzReadReply -fuzztime={{time}} .
+    go test -run='^$' -fuzz=FuzzReadReply -fuzztime={{time}} ./internal/reply
 
 [doc("Regenerate golden files and generated docs after an intended change")]
 golden:

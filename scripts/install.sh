@@ -1,5 +1,5 @@
 #!/bin/sh
-# Usage: curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/install.sh | sh -s -- [version]
+# Usage: curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/scripts/install.sh | sh -s -- [version]
 # Installs smtpcheck into $SMTPCHECK_INSTALL_DIR (default: $HOME/.local/bin) after verifying checksums.txt.
 set -eu
 

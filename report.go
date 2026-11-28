@@ -5,10 +5,18 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"math"
 	"net/netip"
 	"strings"
 	"time"
 )
+
+// ReportSchemaVersion is the version of the JSON format produced by
+// Report.MarshalJSON, emitted as "schema_version". It changes only when a
+// field is removed or changes meaning; new fields do not change it.
+const ReportSchemaVersion = 1
 
 // Report is the evidence collected by one probe.
 //
@@ -98,6 +106,42 @@ func (r *Report) Supports(keyword string) bool {
 		return r.ExtensionsAfterTLS.Has(keyword)
 	}
 	return r.Extensions.Has(keyword)
+}
+
+// Reply is one SMTP reply as the server sent it.
+//
+// Lines holds the text of every line in order, without the reply code, the
+// separator or the line ending. A reply of only "250" has one empty line.
+type Reply struct {
+	// Code is the three-digit reply code, for example 250.
+	Code int `json:"code"`
+
+	// Enhanced is the RFC 3463 enhanced status code at the start of the
+	// first line, for example "5.7.1", or empty if the line has none or its
+	// class digit does not match Code.
+	Enhanced string `json:"enhanced_code,omitempty"`
+
+	// Lines is the text of each reply line.
+	Lines []string `json:"lines"`
+}
+
+// Text returns the reply lines joined by newlines. It returns an empty string
+// for a nil Reply.
+func (r *Reply) Text() string {
+	if r == nil {
+		return ""
+	}
+	return strings.Join(r.Lines, "\n")
+}
+
+func (r *Reply) String() string {
+	if r == nil {
+		return ""
+	}
+	if len(r.Lines) == 0 || r.Lines[0] == "" {
+		return fmt.Sprintf("%d", r.Code)
+	}
+	return fmt.Sprintf("%d %s", r.Code, r.Lines[0])
 }
 
 // StageName identifies a step of the session.
@@ -353,56 +397,6 @@ func inspectTLS(cs tls.ConnectionState, roots *x509.CertPool, sni, identity stri
 	return t
 }
 
-// FailureKind classifies the error that stopped a session.
-type FailureKind string
-
-const (
-	// FailureDNS: the target name did not resolve.
-	FailureDNS FailureKind = "dns"
-
-	// FailureRefused: the remote host refused the TCP connection.
-	FailureRefused FailureKind = "refused"
-
-	// FailureUnreachable: no route to the remote host or network. The
-	// cause can be local routing as well as the remote side.
-	FailureUnreachable FailureKind = "unreachable"
-
-	// FailureTimeout: the probe's Timeout expired. It means no answer
-	// arrived in time, not that the server is down.
-	FailureTimeout FailureKind = "timeout"
-
-	// FailureCanceled: the caller's context was canceled or its deadline
-	// passed. Probe also returns the context's error.
-	FailureCanceled FailureKind = "canceled"
-
-	// FailureClosed: the connection was closed or reset by the peer or a
-	// device in between.
-	FailureClosed FailureKind = "closed"
-
-	// FailureRejected: the server replied with a 4xx or 5xx code where the
-	// session could not continue.
-	FailureRejected FailureKind = "rejected"
-
-	// FailureProtocol: the server sent something that is not valid SMTP at
-	// that point of the session.
-	FailureProtocol FailureKind = "protocol"
-
-	// FailureLimit: a reply exceeded one of the probe's size limits: 4096
-	// bytes per line, 128 lines per reply, 64 KiB per session.
-	FailureLimit FailureKind = "limit"
-
-	// FailureTLS: the TLS handshake failed for a reason other than a
-	// timeout or a closed connection.
-	FailureTLS FailureKind = "tls"
-
-	// FailureLocal: a resource on the probing host was exhausted, such as
-	// file descriptors or ephemeral ports.
-	FailureLocal FailureKind = "local"
-
-	// FailureNetwork: any other network error.
-	FailureNetwork FailureKind = "network"
-)
-
 // Failure describes the error that stopped a session.
 type Failure struct {
 	// Stage is the stage that failed.
@@ -431,3 +425,136 @@ func (f *Failure) Error() string {
 }
 
 func (f *Failure) Unwrap() error { return f.Err }
+
+func millis(d time.Duration) float64 {
+	return math.Round(float64(d)/float64(time.Microsecond)) / 1000
+}
+
+func errString(err error) *string {
+	if err == nil {
+		return nil
+	}
+	s := err.Error()
+	return &s
+}
+
+func addrPortString(ap netip.AddrPort) string {
+	if !ap.IsValid() {
+		return ""
+	}
+	return ap.String()
+}
+
+// MarshalJSON encodes the report in the documented smtpcheck JSON format.
+// Durations are milliseconds, errors are strings, and fields for stages that
+// were not reached are null.
+func (r Report) MarshalJSON() ([]byte, error) {
+	addrs := r.Addresses
+	if addrs == nil {
+		addrs = []netip.Addr{}
+	}
+	stages := r.Stages
+	if stages == nil {
+		stages = []Stage{}
+	}
+	findings := r.Findings
+	if findings == nil {
+		findings = []Finding{}
+	}
+	return json.Marshal(struct {
+		SchemaVersion      int          `json:"schema_version"`
+		Version            string       `json:"smtpcheck_version"`
+		Target             string       `json:"target"`
+		Mode               TLSMode      `json:"mode"`
+		Addresses          []netip.Addr `json:"addresses"`
+		RemoteAddr         string       `json:"remote_address"`
+		Start              time.Time    `json:"start"`
+		DurationMS         float64      `json:"duration_ms"`
+		Stages             []Stage      `json:"stages"`
+		Greeting           *Reply       `json:"greeting"`
+		Extensions         *Extensions  `json:"extensions"`
+		ExtensionsAfterTLS *Extensions  `json:"extensions_after_tls"`
+		TLS                *TLS         `json:"tls"`
+		Findings           []Finding    `json:"findings"`
+		Failure            *Failure     `json:"failure"`
+	}{
+		ReportSchemaVersion, Version(), r.Target, r.Mode, addrs, addrPortString(r.RemoteAddr), r.Start, millis(r.Duration),
+		stages, r.Greeting, r.Extensions, r.ExtensionsAfterTLS, r.TLS, findings, r.Failure,
+	})
+}
+
+// MarshalJSON encodes the stage with its duration in milliseconds and its
+// error as a string.
+func (s Stage) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct {
+		Name       StageName `json:"name"`
+		Address    string    `json:"address,omitempty"`
+		Command    string    `json:"command,omitempty"`
+		Reply      *Reply    `json:"reply,omitempty"`
+		DurationMS float64   `json:"duration_ms"`
+		Error      *string   `json:"error,omitempty"`
+	}{s.Name, addrPortString(s.Address), s.Command, s.Reply, millis(s.Duration), errString(s.Err)})
+}
+
+// MarshalJSON encodes the extensions as {"source": ..., "list": [...]}.
+func (e Extensions) MarshalJSON() ([]byte, error) {
+	list := e.List
+	if list == nil {
+		list = []Extension{}
+	}
+	return json.Marshal(struct {
+		Source string      `json:"source"`
+		List   []Extension `json:"list"`
+	}{e.Source, list})
+}
+
+// MarshalJSON encodes the TLS state with version and cipher suite names and
+// the verification results as booleans plus error strings.
+func (t TLS) MarshalJSON() ([]byte, error) {
+	certs := t.Certificates
+	if certs == nil {
+		certs = []Certificate{}
+	}
+	return json.Marshal(struct {
+		Version         string        `json:"version"`
+		CipherSuite     string        `json:"cipher_suite"`
+		ServerName      string        `json:"server_name"`
+		Identity        string        `json:"identity"`
+		Authenticated   bool          `json:"authenticated"`
+		Trusted         bool          `json:"trusted"`
+		TrustError      *string       `json:"trust_error"`
+		HostnameMatches bool          `json:"hostname_matches"`
+		HostnameError   *string       `json:"hostname_error"`
+		Certificates    []Certificate `json:"certificates"`
+	}{
+		tls.VersionName(t.Version), tls.CipherSuiteName(t.CipherSuite), t.ServerName, t.Identity,
+		t.TrustErr == nil && t.HostnameErr == nil, t.TrustErr == nil, errString(t.TrustErr),
+		t.HostnameErr == nil, errString(t.HostnameErr), certs,
+	})
+}
+
+// MarshalJSON encodes the failure with its stage, kind, error text, hint and
+// documentation link.
+func (f Failure) MarshalJSON() ([]byte, error) {
+	msg := ""
+	if f.Err != nil {
+		msg = f.Err.Error()
+	}
+	return json.Marshal(struct {
+		Stage  StageName   `json:"stage"`
+		Kind   FailureKind `json:"kind"`
+		Error  string      `json:"error"`
+		Hint   string      `json:"hint"`
+		DocURL string      `json:"doc_url"`
+	}{f.Stage, f.Kind, msg, f.Hint, f.Kind.DocURL()})
+}
+
+// MarshalJSON encodes the finding with its documentation link.
+func (f Finding) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct {
+		Code    FindingCode `json:"code"`
+		Stage   StageName   `json:"stage"`
+		Message string      `json:"message"`
+		DocURL  string      `json:"doc_url"`
+	}{f.Code, f.Stage, f.Message, f.Code.DocURL()})
+}
