@@ -6,7 +6,11 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"os"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
@@ -153,40 +157,129 @@ func TestSchemaEnumsMatchCode(t *testing.T) {
 
 var update = flag.Bool("update", false, "rewrite generated documentation")
 
-func renderCatalog() []byte {
-	var b bytes.Buffer
-	fmt.Fprint(&b, "# Findings and failure kinds\n\n")
-	fmt.Fprint(&b, "Generated from the catalog in `findings.go` by `just golden`. Edit the catalog, not this file.\n\n")
-	fmt.Fprint(&b, "A finding (`findings[]` in JSON) is an observation from a session. Findings carry no severity:\n")
-	fmt.Fprint(&b, "whether one matters depends on what the endpoint is for. A failure kind (`failure.kind`) says why a\n")
-	fmt.Fprint(&b, "session stopped before QUIT. Codes and kinds are stable across releases.\n\n")
-	fmt.Fprint(&b, "## Findings\n\n| Code | Stage | Title |\n|---|---|---|\n")
-	for _, d := range findingDocs {
+const siteRef = "docs/content/docs/reference/"
+
+func constNames(t *testing.T) map[string]string {
+	t.Helper()
+	f, err := parser.ParseFile(token.NewFileSet(), "findings.go", nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := map[string]string{}
+	for _, d := range f.Decls {
+		g, ok := d.(*ast.GenDecl)
+		if !ok || g.Tok != token.CONST {
+			continue
+		}
+		for _, spec := range g.Specs {
+			vs := spec.(*ast.ValueSpec)
+			for i, n := range vs.Names {
+				if i < len(vs.Values) {
+					if lit, ok := vs.Values[i].(*ast.BasicLit); ok && lit.Kind == token.STRING {
+						names[strings.Trim(lit.Value, "\"")] = n.Name
+					}
+				}
+			}
+		}
+	}
+	return names
+}
+
+func frontMatter(b *bytes.Buffer, title, linkTitle, description string, weight int) {
+	fmt.Fprintf(b, "---\ntitle: %s\nlinkTitle: %q\ndescription: %q\nweight: %d\n---\n\n", title, linkTitle, description, weight)
+	fmt.Fprint(b, "<!-- Generated from the catalog in findings.go by `just golden`. Edit the catalog, not this file. -->\n\n")
+}
+
+func detectTabs(b *bytes.Buffer, cli, goCode, jq string) {
+	fmt.Fprint(b, "## Detect it\n\n{{< tabs >}}\n")
+	fmt.Fprintf(b, "{{< tab name=\"CLI\" >}}\n```bash\n%s\n```\n{{< /tab >}}\n", cli)
+	fmt.Fprintf(b, "{{< tab name=\"Go\" >}}\n```go\n%s\n```\n{{< /tab >}}\n", goCode)
+	fmt.Fprintf(b, "{{< tab name=\"jq\" >}}\n```bash\n%s\n```\n{{< /tab >}}\n", jq)
+	fmt.Fprint(b, "{{< /tabs >}}\n")
+}
+
+func renderSite(names map[string]string) map[string][]byte {
+	files := map[string][]byte{}
+	var idx bytes.Buffer
+	frontMatter(&idx, "Findings", "Findings", "Every smtpcheck finding code: what it means and what to check.", 3)
+	fmt.Fprint(&idx, "A finding is an observation from a session, reported in `findings[]` with a stable code,\n")
+	fmt.Fprint(&idx, "the stage it came from, a message that quotes the evidence, and a `doc_url` to its page here.\n")
+	fmt.Fprint(&idx, "Findings carry no severity: whether one matters depends on what the endpoint is for.\n")
+	fmt.Fprint(&idx, "Fail a CLI run on the ones you care about with `--fail-on`.\n\n")
+	fmt.Fprint(&idx, "| Code | Stage | Summary |\n|---|---|---|\n")
+	for i, d := range findingDocs {
 		stage := "`" + string(d.stage) + "`"
 		if d.stage == "" {
 			stage = "any"
 		}
-		fmt.Fprintf(&b, "| [`%s`](#%s) | %s | %s |\n", d.code, d.code, stage, d.title)
+		fmt.Fprintf(&idx, "| [`%s`](%s/) | %s | %s |\n", d.code, d.code, stage, d.title)
+
+		var b bytes.Buffer
+		frontMatter(&b, string(d.code), d.title, d.title+". "+d.meaning, i+1)
+		where := "any stage; the finding's `stage` says which"
+		if d.stage != "" {
+			where = "stage `" + string(d.stage) + "`"
+		}
+		fmt.Fprintf(&b, "**%s.** Reported at %s.\n\n", d.title, where)
+		fmt.Fprintf(&b, "## What it means\n\n%s\n\n## What to check\n\n%s\n\n", d.meaning, d.check)
+		detectTabs(&b,
+			fmt.Sprintf("smtpcheck smtp.example.com:587 --fail-on %s", d.code),
+			fmt.Sprintf("for _, f := range report.Findings {\n\tif f.Code == smtpcheck.%s {\n\t\tfmt.Println(f.Message)\n\t}\n}", names[string(d.code)]),
+			fmt.Sprintf("smtpcheck smtp.example.com:587 --json | jq '.findings[] | select(.code == \"%s\")'", d.code))
+		files[siteRef+"findings/"+string(d.code)+".md"] = b.Bytes()
 	}
+	files[siteRef+"findings/_index.md"] = idx.Bytes()
+
+	var fidx bytes.Buffer
+	frontMatter(&fidx, "Failure kinds", "Failure kinds", "Every smtpcheck failure kind: why a session stopped and what to check.", 4)
+	fmt.Fprint(&fidx, "When a session stops before QUIT, `failure` names the `stage`, a `kind` from this list, the\n")
+	fmt.Fprint(&fidx, "underlying `error`, a `hint` and a `doc_url`. A failure is evidence about the endpoint or the\n")
+	fmt.Fprint(&fidx, "network path; `Probe` returns an error only for invalid input or a canceled context.\n\n")
+	fmt.Fprint(&fidx, "| Kind | Meaning |\n|---|---|\n")
+	for i, d := range failureDocs {
+		fmt.Fprintf(&fidx, "| [`%s`](%s/) | %s |\n", d.kind, d.kind, d.meaning)
+		var b bytes.Buffer
+		frontMatter(&b, string(d.kind), string(d.kind), d.meaning, i+1)
+		fmt.Fprintf(&b, "## What it means\n\n%s\n\n## What to check\n\n%s\n\n", d.meaning, d.check)
+		detectTabs(&b,
+			"smtpcheck smtp.example.com:587; echo \"exit $?\"   # 1 when the session stopped early",
+			fmt.Sprintf("if f := report.Failure; f != nil && f.Kind == smtpcheck.%s {\n\tfmt.Println(f.Stage, f.Err, f.Hint)\n}", names[string(d.kind)]),
+			fmt.Sprintf("smtpcheck smtp.example.com:587 --json | jq '.failure | select(.kind == \"%s\")'", d.kind))
+		files[siteRef+"failures/"+string(d.kind)+".md"] = b.Bytes()
+	}
+	files[siteRef+"failures/_index.md"] = fidx.Bytes()
+
+	var sk bytes.Buffer
+	fmt.Fprint(&sk, "# smtpcheck findings and failure kinds\n\n")
+	fmt.Fprint(&sk, "Generated from the catalog in `findings.go`. Each entry links to its page.\n\n## Findings\n")
 	for _, d := range findingDocs {
-		fmt.Fprintf(&b, "\n### %s\n\n%s.\n\n", d.code, d.title)
-		fmt.Fprintf(&b, "What it means: %s\n\n", d.meaning)
-		fmt.Fprintf(&b, "What to check: %s\n", d.check)
+		fmt.Fprintf(&sk, "\n### %s\n\n%s. %s\n\nCheck: %s\n\nMore: %s\n", d.code, d.title, d.meaning, d.check, d.code.DocURL())
 	}
-	fmt.Fprint(&b, "\n## Failure kinds\n\n| Kind | Meaning |\n|---|---|\n")
+	fmt.Fprint(&sk, "\n## Failure kinds\n")
 	for _, d := range failureDocs {
-		fmt.Fprintf(&b, "| [`%s`](#%s) | %s |\n", d.kind, d.kind, d.meaning)
+		fmt.Fprintf(&sk, "\n### %s\n\n%s\n\nCheck: %s\n\nMore: %s\n", d.kind, d.meaning, d.check, d.kind.DocURL())
 	}
-	for _, d := range failureDocs {
-		fmt.Fprintf(&b, "\n### %s\n\n%s\n\nWhat to check: %s\n", d.kind, d.meaning, d.check)
-	}
-	return b.Bytes()
+	files["skills/smtpcheck/references/codes.md"] = sk.Bytes()
+	return files
 }
 
 func TestGeneratedCatalogDocs(t *testing.T) {
-	got := renderCatalog()
-	for _, path := range []string{"docs/findings.md", "skills/smtpcheck/references/codes.md"} {
+	names := constNames(t)
+	for _, d := range findingDocs {
+		if names[string(d.code)] == "" {
+			t.Errorf("no exported constant for finding %q in findings.go", d.code)
+		}
+	}
+	for _, d := range failureDocs {
+		if names[string(d.kind)] == "" {
+			t.Errorf("no exported constant for failure kind %q in findings.go", d.kind)
+		}
+	}
+	for path, got := range renderSite(names) {
 		if *update {
+			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+				t.Fatal(err)
+			}
 			if err := os.WriteFile(path, got, 0o644); err != nil {
 				t.Fatal(err)
 			}

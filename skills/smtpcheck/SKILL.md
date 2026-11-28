@@ -61,7 +61,8 @@ a certificate name), `--cafile ca.pem` (private CA), `-4` / `-6`,
 4. `findings[]`: stable codes with a `message` that quotes the evidence and a
    `doc_url`. They carry no severity; judge them against what the endpoint
    is for. The full list with fixes is in
-   [references/codes.md](references/codes.md).
+   [references/codes.md](references/codes.md), and each `doc_url` opens the
+   code's page at https://ehloguild.github.io/smtpcheck/.
 5. `extensions` and `extensions_after_tls`: null means unknown (EHLO did not
    complete), an empty list means none advertised. Many servers add AUTH only
    after TLS.

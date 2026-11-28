@@ -1,8 +1,14 @@
-# smtpcheck command line
+---
+title: CLI
+description: "Flags, exit codes and output of the smtpcheck command."
+weight: 1
+---
 
-Generated from `smtpcheck -h` by `just golden`.
+<!-- Generated from `smtpcheck -h` by `just golden`. -->
 
-```
+`smtpcheck` is a thin layer over the Go library. Flags may come before or after the target.
+
+```text
 Usage: smtpcheck [flags] host:port
 
 Inspect an SMTP endpoint without sending mail: greeting, EHLO extensions,
@@ -14,8 +20,8 @@ Examples:
   smtpcheck smtp.example.com:465 --tls implicit
   smtpcheck smtp.example.com:587 --fail-on certificate_expired,starttls_not_advertised
 
-Findings and failure kinds:
-  https://github.com/ehloguild/smtpcheck/blob/main/docs/findings.md
+Documentation:
+  https://ehloguild.github.io/smtpcheck/
 
 Flags:
   -4	use IPv4 only

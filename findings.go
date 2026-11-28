@@ -112,7 +112,7 @@ const (
 	FailureNetwork FailureKind = "network"
 )
 
-const docsBase = "https://github.com/ehloguild/smtpcheck/blob/main/docs/"
+const docsBase = "https://ehloguild.github.io/smtpcheck/docs/reference/"
 
 type findingDoc struct {
 	code    FindingCode
@@ -193,10 +193,10 @@ func FindingCodes() []FindingCode {
 }
 
 // DocURL returns the documentation link for the finding code.
-func (c FindingCode) DocURL() string { return docsBase + "findings.md#" + string(c) }
+func (c FindingCode) DocURL() string { return docsBase + "findings/" + string(c) + "/" }
 
 // DocURL returns the documentation link for the failure kind.
-func (k FailureKind) DocURL() string { return docsBase + "findings.md#" + string(k) }
+func (k FailureKind) DocURL() string { return docsBase + "failures/" + string(k) + "/" }
 
 func failureHint(r *Report) string {
 	f := r.Failure

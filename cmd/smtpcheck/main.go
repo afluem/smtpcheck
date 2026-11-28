@@ -44,8 +44,8 @@ Examples:
   smtpcheck smtp.example.com:465 --tls implicit
   smtpcheck smtp.example.com:587 --fail-on certificate_expired,starttls_not_advertised
 
-Findings and failure kinds:
-  https://github.com/ehloguild/smtpcheck/blob/main/docs/findings.md
+Documentation:
+  https://ehloguild.github.io/smtpcheck/
 
 Flags:
 `
@@ -189,7 +189,7 @@ func parseFailOn(list string) (map[smtpcheck.FindingCode]bool, error) {
 		code := smtpcheck.FindingCode(strings.TrimSpace(item))
 		if code != "any" && !slices.Contains(known, code) {
 			return nil, fmt.Errorf("--fail-on: unknown finding code %q; codes are listed at %s", code,
-				"https://github.com/ehloguild/smtpcheck/blob/main/docs/findings.md")
+				"https://ehloguild.github.io/smtpcheck/docs/reference/findings/")
 		}
 		gate[code] = true
 	}

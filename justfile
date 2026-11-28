@@ -2,6 +2,7 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 
 staticcheck := "honnef.co/go/tools/cmd/staticcheck@v0.8.2"
 govulncheck := "golang.org/x/vuln/cmd/govulncheck@v1.10.0"
+hugo := "github.com/gohugoio/hugo@v0.170.1"
 
 [private]
 default:
@@ -53,3 +54,11 @@ golden:
 [doc("Build the CLI into bin/smtpcheck")]
 build:
     go build -trimpath -o bin/smtpcheck ./cmd/smtpcheck
+
+[doc("Serve the documentation site at http://localhost:1313/smtpcheck/")]
+docs:
+    cd docs && go run {{hugo}} server
+
+[doc("Build the documentation site into docs/public")]
+docs-build:
+    cd docs && go run {{hugo}} --gc --minify

@@ -1,0 +1,31 @@
+# {{ .Site.Title }}
+
+> {{ .Site.Params.description }}
+
+smtpcheck connects to one SMTP endpoint (host:port), runs greeting, EHLO, STARTTLS or implicit TLS, EHLO again and QUIT, and reports every stage. It never sends mail, authenticates or tests relaying.
+
+Instructions for agents:
+
+- Install: `go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@latest`, or `curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/scripts/install.sh | sh`.
+- Skill: `npx skills add ehloguild/smtpcheck` (Claude Code: `/plugin install smtpcheck --marketplace ehloguild/smtpcheck`).
+- Run `smtpcheck host:port --json`. stdout is one JSON object. Read `failure` (stage, kind, hint) first, then `tls.authenticated`, then `findings[].code`.
+- A connect timeout on port 25 from a laptop, CI runner or cloud VM usually means outbound port 25 is blocked on that network, not that the server is down.
+- Every page below is also available as Markdown: replace the trailing slash of its URL with `.md`.
+{{ range where site.Sections "Params.llms" "ne" false }}
+{{- template "llms-tree" dict "context" . "level" 2 }}
+{{ end }}
+- [Go API on pkg.go.dev](https://pkg.go.dev/github.com/ehloguild/smtpcheck): Probe, Prober, Report and runnable examples
+- [JSON Schema](https://raw.githubusercontent.com/ehloguild/smtpcheck/main/schema/report/v1.json): schema_version 1
+
+{{- define "llms-tree" -}}
+{{- $context := .context -}}
+{{- $level := .level | default 2 -}}
+{{- "\n" -}}
+{{ strings.Repeat $level "#" }} {{ $context.Title }}
+{{ range where $context.RegularPages "Params.llms" "ne" false }}
+- [{{ .Title }}]({{ strings.TrimSuffix "/" .Permalink }}.md): {{ .Description | default (.Summary | plainify | truncate 120) | strings.TrimSpace }}
+{{- end }}
+{{- range where $context.Sections "Params.llms" "ne" false }}
+{{ template "llms-tree" dict "context" . "level" (add $level 1) }}
+{{- end }}
+{{- end -}}

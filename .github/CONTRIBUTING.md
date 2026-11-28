@@ -22,10 +22,17 @@ just check-ci # check plus go mod tidy and a 30s fuzz pass (what CI runs)
 just fuzz     # fuzz the reply parser (default 60s)
 just golden   # regenerate golden files and generated docs after an intended change
 just build    # build bin/smtpcheck
+just docs     # serve the documentation site at http://localhost:1313/smtpcheck/
 ```
 
-Generated files: `docs/findings.md` and `skills/smtpcheck/references/codes.md`
-come from the catalog in `findings.go`, and `docs/cli.md` comes from `smtpcheck -h`. Tests
+The documentation site lives in `docs/` (Hugo and the Hextra theme). Pages
+are Markdown under `docs/content/`; merging to `main` publishes them to
+GitHub Pages.
+
+Generated files: the pages under `docs/content/docs/reference/findings/` and
+`failures/`, and `skills/smtpcheck/references/codes.md`, come from the catalog
+in `findings.go`; `docs/content/docs/reference/cli.md` comes from
+`smtpcheck -h`. Tests
 fail when they drift; edit the source and run `just golden`. JSON output must
 match `schema/report/v1.json` (`TestReportMatchesSchema`). Coding agents
 should read [AGENTS.md](../AGENTS.md).

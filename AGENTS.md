@@ -1,16 +1,17 @@
 # AGENTS.md
 
 Instructions for coding agents working on this repository. Users of smtpcheck
-want [docs/agents.md](docs/agents.md) instead.
+want the [agents guide](https://ehloguild.github.io/smtpcheck/docs/guides/ai-agents/) instead.
 
 ## Commands
 
 - `just check`: gofmt, go vet, staticcheck, race tests, govulncheck. Run it
   before and after a change; a change is done when it passes.
 - `just check-ci`: what CI runs (adds `go mod tidy -diff` and a 30s fuzz).
-- `just golden`: regenerate `docs/findings.md`,
-  `skills/smtpcheck/references/codes.md`, `docs/cli.md` and the CLI golden
-  files after an intended change.
+- `just golden`: regenerate the findings, failure-kind and CLI pages under
+  `docs/content/docs/reference/`, `skills/smtpcheck/references/codes.md` and
+  the CLI golden files after an intended change.
+- `just docs`: serve the documentation site; `just docs-build` builds it.
 - `just build`: build `bin/smtpcheck`.
 
 ## Layout
@@ -20,7 +21,7 @@ want [docs/agents.md](docs/agents.md) instead.
 - `report.go`: the result types (`Report`, `Stage`, `Reply`, `Extensions`,
   `TLS`, `Failure`) and their JSON encoding.
 - `findings.go`: finding codes, failure kinds, and the catalog that generates
-  `docs/findings.md`, the skill reference, `FindingCodes()` and failure hints.
+  the reference pages, the skill reference, `FindingCodes()` and failure hints.
 - `session.go`: the SMTP session: resolve, dial, TLS, commands, error
   classification and finding detection.
 - `internal/reply`: the bounded reader for untrusted SMTP replies, fuzzed by
@@ -28,6 +29,8 @@ want [docs/agents.md](docs/agents.md) instead.
 - `internal/smtptest`: scripted SMTP server, TLS fixtures, fake DNS resolver.
 - `cmd/smtpcheck`: the CLI; it uses only the public API.
 - `schema/report/v1.json`: the published JSON contract.
+- `docs/`: the documentation site (Hugo with the Hextra theme, its own
+  `go.mod`), published to GitHub Pages by `.github/workflows/docs.yml`.
 - `scripts/install.sh`: the release installer.
 
 ## Rules

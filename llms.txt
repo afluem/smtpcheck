@@ -1,26 +1,13 @@
 # smtpcheck
 
-> smtpcheck inspects one SMTP endpoint (host:port) without sending mail and returns a structured report: every stage with its reply and duration, EHLO extensions before and after TLS, the TLS version and certificate chain with trust and hostname checked separately, findings with stable codes, and why the session stopped. It is a Go library and a CLI (`smtpcheck host:port --json`).
+> smtpcheck inspects one SMTP endpoint (host:port) without sending mail and returns a structured report: every stage with its reply and duration, EHLO extensions before and after TLS, TLS and certificate evidence with trust and hostname checked separately, findings with stable codes, and why the session stopped. Go library and CLI (`smtpcheck host:port --json`).
 
-Use it when mail does not send or arrive, an SMTP connection fails, or a mail server's TLS or certificate needs checking. It never sends mail, authenticates, tests relaying or evaluates SPF/DKIM/DMARC. A connect timeout on port 25 from a laptop or cloud VM usually means outbound port 25 is blocked on that network.
+The documentation site has the full index, with every page available as Markdown: https://ehloguild.github.io/smtpcheck/llms.txt
 
-Install: `go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@latest`, or `curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/scripts/install.sh | sh`. Agent skill: `npx skills add ehloguild/smtpcheck`; Claude Code: `/plugin install smtpcheck --marketplace ehloguild/smtpcheck`.
-
-## Docs
-
-- [README](https://raw.githubusercontent.com/ehloguild/smtpcheck/main/README.md): what it does, first probe, how to read a report
-- [Agents guide](https://raw.githubusercontent.com/ehloguild/smtpcheck/main/docs/agents.md): canonical commands, reading the JSON, what not to conclude
-- [Findings and failure kinds](https://raw.githubusercontent.com/ehloguild/smtpcheck/main/docs/findings.md): every code with its meaning and what to check
-- [JSON report](https://raw.githubusercontent.com/ehloguild/smtpcheck/main/docs/json.md): fields, null semantics, jq recipes
-- [JSON Schema](https://raw.githubusercontent.com/ehloguild/smtpcheck/main/schema/report/v1.json): schema_version 1
-- [CLI reference](https://raw.githubusercontent.com/ehloguild/smtpcheck/main/docs/cli.md): flags and exit codes
-- [Agent skill](https://raw.githubusercontent.com/ehloguild/smtpcheck/main/skills/smtpcheck/SKILL.md): installable instructions for coding agents
-
-## Go API
-
-- [pkg.go.dev](https://pkg.go.dev/github.com/ehloguild/smtpcheck): Probe, Prober, Report and runnable examples
-
-## Optional
-
-- [Security policy](https://raw.githubusercontent.com/ehloguild/smtpcheck/main/.github/SECURITY.md): limits on hostile servers and responsibilities of embedding services
-- [Contributing](https://raw.githubusercontent.com/ehloguild/smtpcheck/main/.github/CONTRIBUTING.md)
+- [Quickstart](https://ehloguild.github.io/smtpcheck/docs/quickstart.md): install and first probe
+- [Use with AI agents](https://ehloguild.github.io/smtpcheck/docs/guides/ai-agents.md): skill, JSON contract, what not to conclude
+- [Debug mail that will not send](https://ehloguild.github.io/smtpcheck/docs/guides/mail-not-sending.md): failing stage to likely cause
+- [JSON report](https://ehloguild.github.io/smtpcheck/docs/reference/json-report.md): fields and null semantics
+- [Findings](https://ehloguild.github.io/smtpcheck/docs/reference/findings.md) and [failure kinds](https://ehloguild.github.io/smtpcheck/docs/reference/failures.md): every code, what it means, what to check
+- [JSON Schema](https://raw.githubusercontent.com/ehloguild/smtpcheck/main/schema/report/v1.json)
+- [Agent skill](https://raw.githubusercontent.com/ehloguild/smtpcheck/main/skills/smtpcheck/SKILL.md)

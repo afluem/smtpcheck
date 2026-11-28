@@ -1,16 +1,21 @@
-# JSON report
+---
+title: JSON report
+weight: 2
+description: Fields, null semantics, compatibility rules and jq recipes for the smtpcheck JSON report.
+---
 
 `smtpcheck --json` and `json.Marshal(report)` produce the same object. The
-schema is [`schema/report/v1.json`](../schema/report/v1.json); a test checks
-every emitted field against it.
+schema is [`schema/report/v1.json`](https://raw.githubusercontent.com/ehloguild/smtpcheck/main/schema/report/v1.json);
+a test checks every emitted field against it.
 
 ## Compatibility
 
 - `schema_version` is `1`. New fields can appear without a version change.
   A field is removed or changes meaning only with a new `schema_version`.
+- Consumers should ignore fields they do not know.
 - `smtpcheck_version` is the module version that produced the report.
 - Finding codes and failure kinds are stable; new ones can be added. See
-  [findings.md](findings.md).
+  [findings](../findings) and [failure kinds](../failures).
 
 ## Null, empty and absent
 

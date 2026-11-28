@@ -212,14 +212,17 @@ func TestRunFailOn(t *testing.T) {
 
 func TestCLIReference(t *testing.T) {
 	_, _, help := runCLI(t, "-h")
-	page := "# smtpcheck command line\n\nGenerated from `smtpcheck -h` by `just golden`.\n\n```\n" + help + "```\n"
-	path := filepath.Join("..", "..", "docs", "cli.md")
+	page := "---\ntitle: CLI\ndescription: \"Flags, exit codes and output of the smtpcheck command.\"\nweight: 1\n---\n\n" +
+		"<!-- Generated from `smtpcheck -h` by `just golden`. -->\n\n" +
+		"`smtpcheck` is a thin layer over the Go library. Flags may come before or after the target.\n\n" +
+		"```text\n" + help + "```\n"
+	path := filepath.Join("..", "..", "docs", "content", "docs", "reference", "cli.md")
 	if *update {
 		if err := os.WriteFile(path, []byte(page), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
 	if want, err := os.ReadFile(path); err != nil || string(want) != page {
-		t.Errorf("docs/cli.md is out of date with the flags; run: just golden")
+		t.Errorf("docs/content/docs/reference/cli.md is out of date with the flags; run: just golden")
 	}
 }
