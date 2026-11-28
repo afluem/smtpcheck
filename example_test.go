@@ -158,3 +158,19 @@ func ExampleProber_publicAddressesOnly() {
 	}
 	fmt.Println(report.Failure)
 }
+
+func ExampleReport_Err() {
+	check := func(ctx context.Context, target string) error {
+		report, err := smtpcheck.Probe(ctx, target)
+		if err != nil {
+			return err
+		}
+		if err := report.Err(); err != nil {
+			return fmt.Errorf("%s: %w (%s)", target, err, report.Failure.Hint)
+		}
+		return nil
+	}
+	if err := check(context.Background(), "smtp.example.com:587"); err != nil {
+		log.Println(err)
+	}
+}

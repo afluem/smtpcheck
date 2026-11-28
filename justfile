@@ -45,9 +45,10 @@ tidy-check:
 fuzz time="60s":
     go test -run='^$' -fuzz=FuzzReadReply -fuzztime={{time}} .
 
-[doc("Rewrite the CLI golden files after an intended output change")]
+[doc("Regenerate golden files and generated docs after an intended change")]
 golden:
-    go test ./cmd/smtpcheck -run Render -args -update
+    go test . -run GeneratedCatalogDocs -args -update
+    go test ./cmd/smtpcheck -run 'Render|CLIReference' -args -update
 
 [doc("Build the CLI into bin/smtpcheck")]
 build:

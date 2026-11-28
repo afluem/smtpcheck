@@ -68,6 +68,16 @@ type Report struct {
 	Failure *Failure
 }
 
+// Err returns Failure as an error, or nil if the session ran to QUIT. Use it
+// instead of returning Failure directly: a nil *Failure stored in an error
+// interface is not a nil error.
+func (r *Report) Err() error {
+	if r.Failure == nil {
+		return nil
+	}
+	return r.Failure
+}
+
 // Stage returns the last attempted stage with the given name, or nil if no
 // such stage was attempted.
 func (r *Report) Stage(name StageName) *Stage {
@@ -343,68 +353,6 @@ func inspectTLS(cs tls.ConnectionState, roots *x509.CertPool, sni, identity stri
 	return t
 }
 
-// FindingCode identifies a kind of finding. Codes are stable across releases.
-type FindingCode string
-
-const (
-	// FindingHELOFallbackUsed: EHLO got a 5xx reply and HELO succeeded, so
-	// the server advertised no extensions.
-	FindingHELOFallbackUsed FindingCode = "helo_fallback_used"
-
-	// FindingSTARTTLSNotAdvertised: the probe was set to use STARTTLS and
-	// the EHLO reply did not advertise it. The session stayed in plaintext.
-	FindingSTARTTLSNotAdvertised FindingCode = "starttls_not_advertised"
-
-	// FindingSTARTTLSRejected: the server advertised STARTTLS and then
-	// rejected the command. The session stayed in plaintext.
-	FindingSTARTTLSRejected FindingCode = "starttls_rejected"
-
-	// FindingDataAfterSTARTTLSReply: bytes arrived after the STARTTLS reply
-	// and before the TLS handshake. The probe discarded them. Such bytes
-	// are not protected by TLS (STARTTLS response injection).
-	FindingDataAfterSTARTTLSReply FindingCode = "data_after_starttls_reply"
-
-	// FindingExtensionsChangedAfterTLS: the extensions after STARTTLS
-	// differ from those before it, ignoring STARTTLS itself.
-	FindingExtensionsChangedAfterTLS FindingCode = "extensions_changed_after_tls"
-
-	// FindingCertificateUntrusted: the chain did not verify against the
-	// configured roots.
-	FindingCertificateUntrusted FindingCode = "certificate_untrusted"
-
-	// FindingCertificateExpired: a presented certificate was past its
-	// NotAfter time at the handshake.
-	FindingCertificateExpired FindingCode = "certificate_expired"
-
-	// FindingCertificateNotYetValid: a presented certificate was before its
-	// NotBefore time at the handshake.
-	FindingCertificateNotYetValid FindingCode = "certificate_not_yet_valid"
-
-	// FindingCertificateHostnameMismatch: the leaf certificate is not valid
-	// for the identity the probe checked.
-	FindingCertificateHostnameMismatch FindingCode = "certificate_hostname_mismatch"
-
-	// FindingTLSVersionDeprecated: the server negotiated TLS 1.0 or 1.1,
-	// which RFC 8996 deprecates, although the probe offered TLS 1.3.
-	FindingTLSVersionDeprecated FindingCode = "tls_version_deprecated"
-
-	// FindingReplyLineTooLong: a reply line exceeded the 512 bytes that
-	// RFC 5321 section 4.5.3.1.5 allows, but stayed within the probe's
-	// 4096-byte limit.
-	FindingReplyLineTooLong FindingCode = "reply_line_too_long"
-
-	// FindingBareLFLineEnding: a reply line ended with LF instead of CRLF.
-	FindingBareLFLineEnding FindingCode = "bare_lf_line_ending"
-)
-
-// Finding is one observation worth attention, with the stage it came from and
-// a human-readable explanation that includes the evidence.
-type Finding struct {
-	Code    FindingCode `json:"code"`
-	Stage   StageName   `json:"stage"`
-	Message string      `json:"message"`
-}
-
 // FailureKind classifies the error that stopped a session.
 type FailureKind string
 
@@ -466,10 +414,20 @@ type Failure struct {
 	// Err is the underlying error. It supports errors.Is and errors.As, for
 	// example with *net.OpError or *tls.AlertError.
 	Err error
+
+	// Hint suggests what to check next, in one or two sentences, or is
+	// empty. It is guidance derived from Stage, Kind and the probe's
+	// settings, not an observation.
+	Hint string
 }
 
+// Error formats the failure as "stage: kind: error".
 func (f *Failure) Error() string {
-	return string(f.Stage) + ": " + string(f.Kind) + ": " + f.Err.Error()
+	msg := "unknown error"
+	if f.Err != nil {
+		msg = f.Err.Error()
+	}
+	return string(f.Stage) + ": " + string(f.Kind) + ": " + msg
 }
 
 func (f *Failure) Unwrap() error { return f.Err }

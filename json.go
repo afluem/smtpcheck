@@ -44,6 +44,8 @@ func (r Report) MarshalJSON() ([]byte, error) {
 		findings = []Finding{}
 	}
 	return json.Marshal(struct {
+		SchemaVersion      int          `json:"schema_version"`
+		Version            string       `json:"smtpcheck_version"`
 		Target             string       `json:"target"`
 		Mode               TLSMode      `json:"mode"`
 		Addresses          []netip.Addr `json:"addresses"`
@@ -58,7 +60,7 @@ func (r Report) MarshalJSON() ([]byte, error) {
 		Findings           []Finding    `json:"findings"`
 		Failure            *Failure     `json:"failure"`
 	}{
-		r.Target, r.Mode, addrs, addrPortString(r.RemoteAddr), r.Start, millis(r.Duration),
+		ReportSchemaVersion, Version(), r.Target, r.Mode, addrs, addrPortString(r.RemoteAddr), r.Start, millis(r.Duration),
 		stages, r.Greeting, r.Extensions, r.ExtensionsAfterTLS, r.TLS, findings, r.Failure,
 	})
 }
@@ -113,15 +115,28 @@ func (t TLS) MarshalJSON() ([]byte, error) {
 	})
 }
 
-// MarshalJSON encodes the failure as {"stage": ..., "kind": ..., "error": ...}.
+// MarshalJSON encodes the failure with its stage, kind, error text, hint and
+// documentation link.
 func (f Failure) MarshalJSON() ([]byte, error) {
 	msg := ""
 	if f.Err != nil {
 		msg = f.Err.Error()
 	}
 	return json.Marshal(struct {
-		Stage StageName   `json:"stage"`
-		Kind  FailureKind `json:"kind"`
-		Error string      `json:"error"`
-	}{f.Stage, f.Kind, msg})
+		Stage  StageName   `json:"stage"`
+		Kind   FailureKind `json:"kind"`
+		Error  string      `json:"error"`
+		Hint   string      `json:"hint"`
+		DocURL string      `json:"doc_url"`
+	}{f.Stage, f.Kind, msg, f.Hint, f.Kind.DocURL()})
+}
+
+// MarshalJSON encodes the finding with its documentation link.
+func (f Finding) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct {
+		Code    FindingCode `json:"code"`
+		Stage   StageName   `json:"stage"`
+		Message string      `json:"message"`
+		DocURL  string      `json:"doc_url"`
+	}{f.Code, f.Stage, f.Message, f.Code.DocURL()})
 }

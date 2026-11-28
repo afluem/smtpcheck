@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net"
+	"net/netip"
 	"reflect"
 	"sort"
 	"strings"
@@ -125,11 +126,15 @@ func TestConnectionRefused(t *testing.T) {
 	}
 }
 
+var twoAddresses = smtptest.Resolver(map[string][]netip.Addr{
+	"mx.test.": {netip.MustParseAddr("::1"), netip.MustParseAddr("127.0.0.1")},
+})
+
 func TestTriesEachAddressInOrder(t *testing.T) {
 	srv := smtptest.NewServer(t, smtptest.Session{}.Handle)
 	_, port, _ := net.SplitHostPort(srv.Addr)
 	var dialed []string
-	p := &smtpcheck.Prober{DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+	p := &smtpcheck.Prober{Resolver: twoAddresses, DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
 		dialed = append(dialed, addr)
 		if !strings.HasPrefix(addr, "127.0.0.1:") {
 			return nil, syscall.ECONNREFUSED
@@ -137,11 +142,11 @@ func TestTriesEachAddressInOrder(t *testing.T) {
 		var d net.Dialer
 		return d.DialContext(ctx, network, addr)
 	}}
-	r := mustProbe(t, p, "localhost:"+port)
+	r := mustProbe(t, p, "mx.test:"+port)
 	if r.Failure != nil {
 		t.Fatalf("Failure = %v", r.Failure)
 	}
-	if r.Stages[0].Name != smtpcheck.StageResolve || len(r.Addresses) == 0 {
+	if r.Stages[0].Name != smtpcheck.StageResolve || len(r.Addresses) != 2 || len(dialed) != 2 {
 		t.Fatalf("stages = %v, addresses = %v", stageNames(r), r.Addresses)
 	}
 	connects := 0
@@ -156,12 +161,52 @@ func TestTriesEachAddressInOrder(t *testing.T) {
 }
 
 func TestDNSFailure(t *testing.T) {
-	r := mustProbe(t, &smtpcheck.Prober{}, "smtpcheck-test.invalid:25")
+	r := mustProbe(t, &smtpcheck.Prober{Resolver: smtptest.Resolver(nil)}, "missing.test:25")
 	wantStages(t, r, "resolve")
 	wantFailure(t, r, "resolve", smtpcheck.FailureDNS)
 	var dnsErr *net.DNSError
-	if !errors.As(r.Failure.Err, &dnsErr) {
-		t.Fatalf("Failure.Err = %T", r.Failure.Err)
+	if !errors.As(r.Failure.Err, &dnsErr) || !dnsErr.IsNotFound {
+		t.Fatalf("Failure.Err = %T %v", r.Failure.Err, r.Failure.Err)
+	}
+	if !strings.Contains(r.Failure.Hint, "MX record") {
+		t.Errorf("Hint = %q", r.Failure.Hint)
+	}
+}
+
+func TestDroppedAddressDoesNotStarveNext(t *testing.T) {
+	srv := smtptest.NewServer(t, smtptest.Session{}.Handle)
+	_, port, _ := net.SplitHostPort(srv.Addr)
+	var first string
+	p := &smtpcheck.Prober{Timeout: 4 * time.Second, Resolver: twoAddresses, TLS: smtpcheck.TLSNone,
+		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+			if first == "" || first == addr {
+				first = addr
+				<-ctx.Done()
+				return nil, ctx.Err()
+			}
+			var d net.Dialer
+			return d.DialContext(ctx, network, strings.Replace(addr, "[::1]", "127.0.0.1", 1))
+		}}
+	start := time.Now()
+	r := mustProbe(t, p, "mx.test:"+port)
+	if r.Failure != nil {
+		t.Fatalf("Failure = %v; the second address was starved", r.Failure)
+	}
+	if got := r.Stages[1]; got.Name != smtpcheck.StageConnect || got.Err == nil || got.Duration > 3*time.Second {
+		t.Fatalf("first attempt = %+v; want a failed attempt bounded to half the timeout", got)
+	}
+	if time.Since(start) > 3500*time.Millisecond {
+		t.Fatalf("probe took %v", time.Since(start))
+	}
+}
+
+func TestReportErrIsUntypedNil(t *testing.T) {
+	var r smtpcheck.Report
+	if err := r.Err(); err != nil {
+		t.Fatalf("Err() = %#v, want a nil error interface", err)
+	}
+	if got := (&smtpcheck.Failure{Stage: "connect", Kind: "timeout"}).Error(); got != "connect: timeout: unknown error" {
+		t.Errorf("Error() with nil Err = %q", got)
 	}
 }
 
@@ -245,12 +290,19 @@ func TestJSONShape(t *testing.T) {
 	}
 	sort.Strings(keys)
 	want := []string{"addresses", "duration_ms", "extensions", "extensions_after_tls", "failure", "findings",
-		"greeting", "mode", "remote_address", "stages", "start", "target", "tls"}
+		"greeting", "mode", "remote_address", "schema_version", "smtpcheck_version", "stages", "start", "target", "tls"}
 	if !reflect.DeepEqual(keys, want) {
 		t.Fatalf("keys = %v", keys)
 	}
 	if m["tls"] != nil || m["failure"] != nil || m["extensions_after_tls"] != nil {
 		t.Error("unreached parts must be null")
+	}
+	if m["schema_version"] != float64(smtpcheck.ReportSchemaVersion) || m["smtpcheck_version"] == "" {
+		t.Errorf("schema_version = %v, smtpcheck_version = %v", m["schema_version"], m["smtpcheck_version"])
+	}
+	finding := m["findings"].([]any)[0].(map[string]any)
+	if finding["doc_url"] != smtpcheck.FindingSTARTTLSNotAdvertised.DocURL() {
+		t.Errorf("finding doc_url = %v", finding["doc_url"])
 	}
 	if m["mode"] != "starttls" {
 		t.Errorf("mode = %v", m["mode"])

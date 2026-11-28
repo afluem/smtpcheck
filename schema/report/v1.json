@@ -1,0 +1,461 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/ehloguild/smtpcheck/main/schema/report/v1.json",
+  "title": "smtpcheck report",
+  "description": "Output of `smtpcheck --json` and of json.Marshal on a *smtpcheck.Report. Fields may be added without changing schema_version; a field is removed or changes meaning only with a new schema_version. Durations are milliseconds. A null field means the stage that fills it was not reached.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "smtpcheck_version",
+    "target",
+    "mode",
+    "addresses",
+    "remote_address",
+    "start",
+    "duration_ms",
+    "stages",
+    "greeting",
+    "extensions",
+    "extensions_after_tls",
+    "tls",
+    "findings",
+    "failure"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "smtpcheck_version": {
+      "type": "string",
+      "description": "Module version that produced the report, or (devel)."
+    },
+    "target": {
+      "type": "string",
+      "description": "The target as given, host:port."
+    },
+    "mode": {
+      "enum": [
+        "starttls",
+        "implicit",
+        "none"
+      ],
+      "description": "Transport used; auto is resolved before the probe starts."
+    },
+    "addresses": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Resolved IP addresses in the order tried."
+    },
+    "remote_address": {
+      "type": "string",
+      "description": "ip:port the session ran on; empty if no connection was established."
+    },
+    "start": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "duration_ms": {
+      "type": "number"
+    },
+    "stages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/stage"
+      },
+      "description": "Every attempted stage in order. A stage that is absent was not attempted."
+    },
+    "greeting": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/reply"
+        }
+      ]
+    },
+    "extensions": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/extensions"
+        }
+      ],
+      "description": "Extensions from the first EHLO, or an empty HELO list; null means unknown."
+    },
+    "extensions_after_tls": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/extensions"
+        }
+      ],
+      "description": "Extensions from the EHLO after STARTTLS; null if that EHLO did not complete."
+    },
+    "tls": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/tls"
+        }
+      ],
+      "description": "Null if no TLS handshake completed."
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "failure": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/failure"
+        }
+      ],
+      "description": "Null if every planned stage ran through QUIT."
+    }
+  },
+  "$defs": {
+    "stage": {
+      "type": "object",
+      "required": [
+        "name",
+        "duration_ms"
+      ],
+      "properties": {
+        "name": {
+          "enum": [
+            "resolve",
+            "connect",
+            "tls",
+            "greeting",
+            "ehlo",
+            "helo",
+            "starttls",
+            "ehlo_tls",
+            "quit"
+          ]
+        },
+        "address": {
+          "type": "string",
+          "description": "Dialed ip:port; connect stages only."
+        },
+        "command": {
+          "type": "string",
+          "description": "Line sent, without CRLF."
+        },
+        "reply": {
+          "$ref": "#/$defs/reply"
+        },
+        "duration_ms": {
+          "type": "number"
+        },
+        "error": {
+          "type": "string",
+          "description": "Present when the stage failed or was rejected."
+        }
+      }
+    },
+    "reply": {
+      "type": "object",
+      "required": [
+        "code",
+        "lines"
+      ],
+      "properties": {
+        "code": {
+          "type": "integer",
+          "minimum": 200,
+          "maximum": 559
+        },
+        "enhanced_code": {
+          "type": "string",
+          "pattern": "^[245]\\.[0-9]{1,3}\\.[0-9]{1,3}$"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "extensions": {
+      "type": "object",
+      "required": [
+        "source",
+        "list"
+      ],
+      "properties": {
+        "source": {
+          "enum": [
+            "EHLO",
+            "HELO"
+          ]
+        },
+        "list": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/extension"
+          }
+        }
+      }
+    },
+    "extension": {
+      "type": "object",
+      "required": [
+        "keyword"
+      ],
+      "properties": {
+        "keyword": {
+          "type": "string",
+          "description": "Upper case."
+        },
+        "params": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "tls": {
+      "type": "object",
+      "required": [
+        "version",
+        "cipher_suite",
+        "server_name",
+        "identity",
+        "authenticated",
+        "trusted",
+        "trust_error",
+        "hostname_matches",
+        "hostname_error",
+        "certificates"
+      ],
+      "properties": {
+        "version": {
+          "type": "string",
+          "examples": [
+            "TLS 1.3"
+          ]
+        },
+        "cipher_suite": {
+          "type": "string"
+        },
+        "server_name": {
+          "type": "string",
+          "description": "SNI sent; empty for IP targets."
+        },
+        "identity": {
+          "type": "string",
+          "description": "Name or address the certificate was checked against."
+        },
+        "authenticated": {
+          "type": "boolean",
+          "description": "trusted and hostname_matches."
+        },
+        "trusted": {
+          "type": "boolean"
+        },
+        "trust_error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "hostname_matches": {
+          "type": "boolean"
+        },
+        "hostname_error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "certificates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/certificate"
+          },
+          "description": "Chain as presented, leaf first."
+        }
+      }
+    },
+    "certificate": {
+      "type": "object",
+      "required": [
+        "subject",
+        "issuer",
+        "serial_number",
+        "not_before",
+        "not_after",
+        "is_ca",
+        "public_key_algorithm",
+        "signature_algorithm",
+        "sha256",
+        "der"
+      ],
+      "properties": {
+        "subject": {
+          "type": "string"
+        },
+        "issuer": {
+          "type": "string"
+        },
+        "serial_number": {
+          "type": "string"
+        },
+        "not_before": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "not_after": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "dns_names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ip_addresses": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "is_ca": {
+          "type": "boolean"
+        },
+        "public_key_algorithm": {
+          "type": "string"
+        },
+        "signature_algorithm": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "der": {
+          "type": "string",
+          "contentEncoding": "base64"
+        }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "required": [
+        "code",
+        "stage",
+        "message",
+        "doc_url"
+      ],
+      "properties": {
+        "code": {
+          "enum": [
+            "starttls_not_advertised",
+            "starttls_rejected",
+            "data_after_starttls_reply",
+            "extensions_changed_after_tls",
+            "certificate_untrusted",
+            "certificate_expired",
+            "certificate_not_yet_valid",
+            "certificate_hostname_mismatch",
+            "tls_version_deprecated",
+            "helo_fallback_used",
+            "reply_line_too_long",
+            "bare_lf_line_ending"
+          ]
+        },
+        "stage": {
+          "enum": [
+            "resolve",
+            "connect",
+            "tls",
+            "greeting",
+            "ehlo",
+            "helo",
+            "starttls",
+            "ehlo_tls",
+            "quit"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "doc_url": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    },
+    "failure": {
+      "type": "object",
+      "required": [
+        "stage",
+        "kind",
+        "error",
+        "hint",
+        "doc_url"
+      ],
+      "properties": {
+        "stage": {
+          "enum": [
+            "resolve",
+            "connect",
+            "tls",
+            "greeting",
+            "ehlo",
+            "helo",
+            "starttls",
+            "ehlo_tls",
+            "quit"
+          ]
+        },
+        "kind": {
+          "enum": [
+            "dns",
+            "refused",
+            "unreachable",
+            "timeout",
+            "canceled",
+            "closed",
+            "rejected",
+            "protocol",
+            "limit",
+            "tls",
+            "local",
+            "network"
+          ]
+        },
+        "error": {
+          "type": "string"
+        },
+        "hint": {
+          "type": "string",
+          "description": "Suggested next check; may be empty."
+        },
+        "doc_url": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    }
+  }
+}
