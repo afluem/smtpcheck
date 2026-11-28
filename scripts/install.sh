@@ -47,4 +47,16 @@ mkdir -p "$dir"
 install -m 0755 "$tmp/smtpcheck" "$dir/smtpcheck" 2>/dev/null || { cp "$tmp/smtpcheck" "$dir/smtpcheck" && chmod 0755 "$dir/smtpcheck"; }
 
 echo "installed smtpcheck $version to $dir/smtpcheck"
-case ":$PATH:" in *":$dir:"*) ;; *) echo "add $dir to PATH to run smtpcheck" ;; esac
+case ":$PATH:" in
+  *":$dir:"*) ;;
+  *)
+    case "${SHELL:-}" in
+      */zsh) rc="$HOME/.zshrc" ;;
+      */bash) rc="$HOME/.bashrc" ;;
+      *) rc="$HOME/.profile" ;;
+    esac
+    echo
+    echo "$dir is not on your PATH yet. Add it, then open a new terminal:"
+    echo "  echo 'export PATH=\"$dir:\$PATH\"' >> $rc"
+    ;;
+esac
