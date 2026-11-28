@@ -35,10 +35,10 @@ jobs:
   smtp:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v0.2.0
         with:
           go-version: "1.27.x"
-      - run: go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@v0.1.0
+      - run: go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@v0.2.0
       - run: smtpcheck smtp.example.com:587 --fail-on certificate_expired,starttls_not_advertised
 ```
 <!-- x-release-please-end -->
