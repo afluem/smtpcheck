@@ -25,7 +25,7 @@ your architecture and install it with apt:
 
 <!-- x-release-please-start-version -->
 ```bash
-version=0.1.0
+version=1.0.0
 curl -fsSLO "https://github.com/ehloguild/smtpcheck/releases/download/v${version}/smtpcheck_${version}_amd64.deb"
 sudo apt install "./smtpcheck_${version}_amd64.deb"
 ```
@@ -40,12 +40,12 @@ Each release also has `.rpm` and `.apk` packages for x86_64 and aarch64:
 
 <!-- x-release-please-start-version -->
 ```bash
-version=0.1.0
+version=1.0.0
 sudo dnf install "https://github.com/ehloguild/smtpcheck/releases/download/v${version}/smtpcheck-${version}-1.x86_64.rpm"
 ```
 
 ```bash
-version=0.1.0
+version=1.0.0
 curl -fsSLO "https://github.com/ehloguild/smtpcheck/releases/download/v${version}/smtpcheck_${version}_x86_64.apk"
 apk add --allow-untrusted "smtpcheck_${version}_x86_64.apk"
 ```
@@ -71,7 +71,7 @@ pin it.
 <!-- x-release-please-start-version -->
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/scripts/install.sh | sh
-curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/scripts/install.sh | sh -s -- v0.1.0
+curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/scripts/install.sh | sh -s -- v1.0.0
 ```
 <!-- x-release-please-end -->
 
@@ -89,7 +89,7 @@ a package with the GitHub CLI:
 
 <!-- x-release-please-start-version -->
 ```bash
-gh attestation verify smtpcheck_0.1.0_linux_amd64.tar.gz --repo ehloguild/smtpcheck
+gh attestation verify smtpcheck_1.0.0_linux_amd64.tar.gz --repo ehloguild/smtpcheck
 ```
 <!-- x-release-please-end -->
 {{< /tab >}}
