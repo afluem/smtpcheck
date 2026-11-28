@@ -4,6 +4,7 @@
 {{- $face := .Get "face" | default "airmail" -}}
 {{- if not (in (slice "airmail" "vermilion" "kraft" "ink") $face) }}{{ errorf "stamp: face must be airmail, vermilion, kraft or ink (%s)" .Position }}{{ end -}}
 {{- $class := cond (eq $face "airmail") "eg-stamp" (printf "eg-stamp eg-stamp--%s" $face) -}}
+{{- if eq (.Get "size") "lg" }}{{ $class = printf "%s eg-stamp--lg" $class }}{{ end -}}
 {{- $body := printf `<span class="eg-stamp-cols"><span class="eg-stamp-sheet"><span class="eg-stamp-face"><span class="eg-stamp-caption">%s</span><span class="eg-stamp-value">%s</span><span class="eg-stamp-name">%s</span></span></span></span>` (.Get "caption" | default "Port" | htmlEscape) ($port | htmlEscape) ($name | htmlEscape) -}}
 {{- with .Get "href" -}}
 <a class="{{ $class }} not-prose" href="{{ . }}">{{ $body | safeHTML }}</a>

@@ -4,29 +4,27 @@ layout: hextra-home
 description: Inspect an SMTP server without sending mail. Every stage timed, TLS and certificates checked, failures explained.
 ---
 
+<section class="eg-hero not-prose">
+<div>
 <span class="eg-eyebrow">Open source - Go library and CLI - Apache-2.0</span>
-
-<div class="hx:mt-4 hx:mb-6">
-{{< hextra/hero-headline >}}
-  Inspect any SMTP server.&nbsp;<br class="hx:sm:block hx:hidden" />Send nothing.
-{{< /hextra/hero-headline >}}
+<h1 class="eg-display">Inspect any SMTP server.<br><em>Send nothing.</em></h1>
+<p class="eg-lead">smtpcheck turns one SMTP session into structured evidence: every stage timed, TLS and certificates checked, failures explained.</p>
+<div class="eg-actions">
+<a class="eg-button eg-button--primary" href="docs/quickstart/">Quickstart</a>
+<a class="eg-button" href="https://github.com/ehloguild/smtpcheck">View on GitHub</a>
 </div>
-
-<div class="hx:mb-10">
-{{< hextra/hero-subtitle >}}
-  smtpcheck turns one SMTP session into structured evidence:&nbsp;<br class="hx:sm:block hx:hidden" />every stage timed, TLS and certificates checked, failures explained.
-{{< /hextra/hero-subtitle >}}
-</div>
-
-<div class="hx:flex hx:flex-wrap hx:gap-4 hx:items-center">
-<a class="eg-button eg-button--primary not-prose" href="docs/quickstart/">Quickstart</a>
-<a class="eg-button not-prose" href="https://github.com/ehloguild/smtpcheck">View on GitHub</a>
-</div>
-
 {{< install command="go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@latest" >}}
+</div>
+<div class="eg-hero-object">
+{{< stamp port="587" caption="Submission" name="smtpcheck" size="lg" >}}
+{{< postmark top="EHLO GUILD" bottom="INSPECTED" day="0 MAIL" year="SENT" wide="true" >}}
+</div>
+</section>
 
-<div class="hx:mt-8 hx:flex hx:flex-wrap hx:gap-4 hx:items-start">
-<div class="hx:grow hx:min-w-0" style="flex-basis: 36rem">
+<section class="eg-section not-prose">
+<span class="eg-eyebrow">One session</span>
+<h2 class="eg-title">Every stage, on the record.</h2>
+<p class="eg-lead">One probe against a submission server: the replies, the timings, the certificate and what changed after STARTTLS.</p>
 
 {{< receipt title="smtpcheck output" target="smtp.example.com:587" >}}
 <span class="eg-prompt">$</span> smtpcheck smtp.example.com:587
@@ -54,9 +52,7 @@ Findings
     SMTPUTF8, CHUNKING.
 {{< /receipt >}}
 
-</div>
-{{< stamp port="587" caption="Submission" name="smtpcheck" href="https://github.com/ehloguild/smtpcheck" >}}
-</div>
+</section>
 
 <div class="hx:mt-16"></div>
 

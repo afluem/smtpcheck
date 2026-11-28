@@ -367,7 +367,29 @@ a.not-prose.hx\:bg-primary-600:active {
   box-shadow: none;
 }
 
-:is(.eg-install, .eg-receipt, .eg-note) {
+.hextra-feature-card {
+  background: var(--eg-color-surface-raised);
+  border-color: var(--eg-color-line) !important;
+  border-radius: var(--eg-radius-lg) !important;
+  transition: border-color var(--eg-duration-fast) var(--eg-easing-out);
+}
+
+a.hextra-feature-card:hover {
+  border-color: var(--eg-color-ink) !important;
+}
+
+.hextra-feature-card::before {
+  display: none;
+}
+
+.hextra-feature-card h3 {
+  font-family: var(--eg-font-family-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+:is(.eg-install, .eg-receipt, .eg-note):not(.eg-hero *, .eg-section > *) {
   margin-top: var(--eg-space-6);
 }
 
@@ -887,4 +909,117 @@ a.not-prose.hx\:bg-primary-600:active {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+.eg-display {
+  margin: var(--eg-space-4) 0 0;
+  color: var(--eg-color-ink);
+  font-family: var(--eg-font-family-display);
+  font-size: var(--eg-text-display-l-size);
+  line-height: var(--eg-text-display-l-line-height);
+  font-weight: var(--eg-text-display-l-weight);
+  letter-spacing: var(--eg-text-display-l-tracking);
+}
+
+.eg-display em {
+  color: var(--eg-color-airmail-text);
+  font-style: normal;
+}
+
+.eg-title {
+  margin: var(--eg-space-3) 0 0;
+  color: var(--eg-color-ink);
+  font-family: var(--eg-font-family-display);
+  font-size: var(--eg-text-display-m-size);
+  line-height: var(--eg-text-display-m-line-height);
+  font-weight: var(--eg-text-display-m-weight);
+  letter-spacing: var(--eg-text-display-m-tracking);
+}
+
+.eg-lead {
+  max-width: 36rem;
+  margin: var(--eg-space-4) 0 0;
+  color: var(--eg-color-ink-muted);
+  font-size: var(--eg-text-lead-size);
+  line-height: var(--eg-text-lead-line-height);
+}
+
+.eg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--eg-space-4);
+  margin-top: var(--eg-space-8);
+}
+
+.eg-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  align-items: center;
+  gap: var(--eg-space-12);
+  width: 100%;
+  padding: var(--eg-space-6) 0 var(--eg-space-8);
+}
+
+.eg-hero .eg-install {
+  margin-top: var(--eg-space-6);
+}
+
+.eg-hero-object {
+  position: relative;
+  justify-self: center;
+  margin: 0 0 var(--eg-space-16) var(--eg-space-16);
+}
+
+.eg-hero-object .eg-postmark {
+  position: absolute;
+  left: -72px;
+  bottom: -84px;
+}
+
+.eg-stamp--lg .eg-stamp-face {
+  width: 196px;
+  min-height: 232px;
+  padding: var(--eg-space-4);
+}
+
+.eg-stamp--lg .eg-stamp-value {
+  font-size: 72px;
+}
+
+.eg-stamp--lg .eg-stamp-name {
+  font-size: 26px;
+}
+
+.eg-stamp--lg .eg-stamp-caption {
+  font-size: 11px;
+}
+
+.eg-section {
+  display: grid;
+  gap: 0;
+  width: 100%;
+  margin-top: var(--eg-space-16);
+}
+
+.eg-section > .eg-receipt,
+.eg-section > .eg-envelope {
+  margin-top: var(--eg-space-8);
+  max-width: 54rem;
+}
+
+@media (max-width: 860px) {
+  .eg-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .eg-hero-object {
+    justify-self: start;
+    margin: var(--eg-space-4) 0 var(--eg-space-12) var(--eg-space-16);
+  }
+
+  .eg-display {
+    font-size: var(--eg-text-display-m-size);
+    line-height: var(--eg-text-display-m-line-height);
+  }
 }
