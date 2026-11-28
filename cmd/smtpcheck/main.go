@@ -17,7 +17,8 @@ import (
 	"io"
 	"os"
 	"os/signal"
-	"runtime/debug"
+	"slices"
+	"strings"
 	"syscall"
 	"time"
 
@@ -28,6 +29,7 @@ const (
 	exitOK          = 0
 	exitFailed      = 1
 	exitUsage       = 2
+	exitFindings    = 3
 	exitInterrupted = 130
 )
 
@@ -40,16 +42,24 @@ Examples:
   smtpcheck smtp.example.com:587
   smtpcheck mx.example.com:25 --json
   smtpcheck smtp.example.com:465 --tls implicit
+  smtpcheck smtp.example.com:587 --fail-on certificate_expired,starttls_not_advertised
+
+Findings and failure kinds:
+  https://github.com/ehloguild/smtpcheck/blob/main/docs/findings.md
 
 Flags:
 `
 
 const exitHelp = `
 Exit status:
-  0    the session ran to QUIT (findings do not change this)
+  0    the session ran to QUIT (findings do not change this unless --fail-on is set)
   1    the session stopped early; the output says where and why
   2    invalid usage, target or flag value
+  3    the session ran to QUIT but reported a finding listed in --fail-on
   130  interrupted
+
+With --json, stdout always holds one JSON object: the report, or
+{"error": {"code": ..., "message": ...}} for exit status 2.
 `
 
 func main() {
@@ -60,6 +70,14 @@ func main() {
 }
 
 func run(ctx context.Context, args []string, stdout, stderr io.Writer, color bool) int {
+	wantJSON := slices.ContainsFunc(args, func(a string) bool { return a == "-json" || a == "--json" || a == "-json=true" || a == "--json=true" })
+	usageErr := func(code, msg string) int {
+		if wantJSON {
+			_ = json.NewEncoder(stdout).Encode(map[string]any{"error": map[string]string{"code": code, "message": msg}})
+		}
+		fmt.Fprintln(stderr, msg)
+		return exitUsage
+	}
 	fs := flag.NewFlagSet("smtpcheck", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	fs.Usage = func() {
@@ -74,6 +92,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, color boo
 		only4   = fs.Bool("4", false, "use IPv4 only")
 		only6   = fs.Bool("6", false, "use IPv6 only")
 		version = fs.Bool("version", false, "print the version and exit")
+		failOn  = fs.String("fail-on", "", "exit with status 3 if any of these comma-separated finding `codes` is reported (\"any\" for every code)")
 	)
 	fs.TextVar(&p.TLS, "tls", smtpcheck.TLSAuto, "TLS `mode`: auto, starttls, implicit or none\n(auto means implicit on port 465, starttls elsewhere)")
 	fs.DurationVar(&p.Timeout, "timeout", smtpcheck.DefaultTimeout, "overall time limit for the probe")
@@ -86,6 +105,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, color boo
 			if errors.Is(err, flag.ErrHelp) {
 				return exitOK
 			}
+			if wantJSON {
+				return usageErr("usage", "smtpcheck: "+err.Error())
+			}
 			return exitUsage
 		}
 		if fs.NArg() == 0 {
@@ -95,18 +117,19 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, color boo
 		args = fs.Args()[1:]
 	}
 	if *version {
-		fmt.Fprintln(stdout, "smtpcheck", buildVersion())
+		fmt.Fprintln(stdout, "smtpcheck", smtpcheck.Version())
 		return exitOK
 	}
 	if len(positional) != 1 {
-		fmt.Fprintln(stderr, "smtpcheck: expected one target, for example: smtpcheck smtp.example.com:587")
-		fmt.Fprintln(stderr, "Run 'smtpcheck -h' for help.")
-		return exitUsage
+		return usageErr("usage", "smtpcheck: expected one target, for example: smtpcheck smtp.example.com:587 (run 'smtpcheck -h' for help)")
+	}
+	gate, err := parseFailOn(*failOn)
+	if err != nil {
+		return usageErr("usage", "smtpcheck: "+err.Error())
 	}
 	switch {
 	case *only4 && *only6:
-		fmt.Fprintln(stderr, "smtpcheck: -4 and -6 cannot be combined; omit both to use either family")
-		return exitUsage
+		return usageErr("usage", "smtpcheck: -4 and -6 cannot be combined; omit both to use either family")
 	case *only4:
 		p.Network = "tcp4"
 	case *only6:
@@ -115,16 +138,21 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, color boo
 	if *caFile != "" {
 		pool, err := loadRoots(*caFile)
 		if err != nil {
-			fmt.Fprintln(stderr, "smtpcheck:", err)
-			return exitUsage
+			return usageErr("usage", "smtpcheck: "+err.Error())
 		}
 		p.RootCAs = pool
 	}
 
 	report, err := p.Probe(ctx, positional[0])
 	if report == nil {
-		fmt.Fprintln(stderr, err)
-		return exitUsage
+		code := "usage"
+		switch {
+		case errors.Is(err, smtpcheck.ErrInvalidTarget):
+			code = "invalid_target"
+		case errors.Is(err, smtpcheck.ErrInvalidConfig):
+			code = "invalid_config"
+		}
+		return usageErr(code, err.Error())
 	}
 	if *asJSON {
 		enc := json.NewEncoder(stdout)
@@ -143,7 +171,29 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, color boo
 	case report.Failure != nil:
 		return exitFailed
 	}
+	for _, f := range report.Findings {
+		if gate["any"] || gate[f.Code] {
+			return exitFindings
+		}
+	}
 	return exitOK
+}
+
+func parseFailOn(list string) (map[smtpcheck.FindingCode]bool, error) {
+	gate := map[smtpcheck.FindingCode]bool{}
+	if list == "" {
+		return gate, nil
+	}
+	known := smtpcheck.FindingCodes()
+	for item := range strings.SplitSeq(list, ",") {
+		code := smtpcheck.FindingCode(strings.TrimSpace(item))
+		if code != "any" && !slices.Contains(known, code) {
+			return nil, fmt.Errorf("--fail-on: unknown finding code %q; codes are listed at %s", code,
+				"https://github.com/ehloguild/smtpcheck/blob/main/docs/findings.md")
+		}
+		gate[code] = true
+	}
+	return gate, nil
 }
 
 func loadRoots(path string) (*x509.CertPool, error) {
@@ -156,13 +206,6 @@ func loadRoots(path string) (*x509.CertPool, error) {
 		return nil, fmt.Errorf("%s contains no PEM certificates", path)
 	}
 	return pool, nil
-}
-
-func buildVersion() string {
-	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" {
-		return info.Main.Version
-	}
-	return "(devel)"
 }
 
 func useColor(f *os.File) bool {

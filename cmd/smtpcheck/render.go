@@ -80,7 +80,11 @@ func render(w io.Writer, r *smtpcheck.Report, color bool) {
 	}
 	if r.Failure != nil {
 		fmt.Fprintf(w, "\n%s %s: %s\n", c.red("Failed at"), r.Failure.Stage, r.Failure.Kind)
-		if h := hint(r); h != "" {
+		h := r.Failure.Hint
+		if h == "" && r.Failure.Err != nil && r.Failure.Kind != smtpcheck.FailureCanceled {
+			h = clean(r.Failure.Err.Error())
+		}
+		if h != "" {
 			for _, l := range wrapText(h, 76) {
 				fmt.Fprintf(w, "  %s\n", l)
 			}
@@ -185,27 +189,6 @@ func renderExtensions(w io.Writer, ext *smtpcheck.Extensions) {
 		}
 		fmt.Fprintf(w, "  %-12s%s\n", lbl, l)
 	}
-}
-
-func hint(r *smtpcheck.Report) string {
-	f := r.Failure
-	switch {
-	case f.Kind == smtpcheck.FailureDNS:
-		return "The host name did not resolve. Check the spelling; for a mail domain, probe the host from its MX record (dig +short MX example.com)."
-	case f.Kind == smtpcheck.FailureRefused:
-		return "Nothing accepted the connection on that port, or a firewall rejected it."
-	case f.Kind == smtpcheck.FailureTimeout && f.Stage == smtpcheck.StageConnect:
-		return "No TCP answer before the timeout. A firewall may be dropping the traffic; many networks and cloud providers block outbound port 25."
-	case f.Kind == smtpcheck.FailureTimeout && f.Stage == smtpcheck.StageGreeting && r.Mode == smtpcheck.TLSStartTLS:
-		return "The connection opened but no greeting arrived. If this port expects implicit TLS, retry with --tls implicit."
-	case f.Stage == smtpcheck.StageGreeting && f.Kind == smtpcheck.FailureProtocol && r.Mode == smtpcheck.TLSStartTLS:
-		return "The server did not answer with SMTP. If this port expects implicit TLS, retry with --tls implicit."
-	case f.Stage == smtpcheck.StageTLS && r.Mode == smtpcheck.TLSImplicit && f.Kind != smtpcheck.FailureTimeout:
-		return "The TLS handshake failed right after connecting. If this port expects plaintext SMTP with STARTTLS, retry with --tls starttls."
-	case f.Kind == smtpcheck.FailureCanceled:
-		return ""
-	}
-	return clean(f.Err.Error())
 }
 
 func clean(s string) string {

@@ -105,7 +105,8 @@ func TestRenderFailure(t *testing.T) {
 		Err: errors.New("no response within the 30s probe timeout")})
 	r.Greeting, r.Extensions, r.ExtensionsAfterTLS, r.TLS, r.Findings = nil, nil, nil, nil, nil
 	r.Duration = 30*time.Second + 27*time.Millisecond
-	r.Failure = &smtpcheck.Failure{Stage: "greeting", Kind: smtpcheck.FailureTimeout, Err: r.Stages[2].Err}
+	r.Failure = &smtpcheck.Failure{Stage: "greeting", Kind: smtpcheck.FailureTimeout, Err: r.Stages[2].Err,
+		Hint: "The server did not send an SMTP greeting. If this port expects implicit TLS, probe it with TLS mode implicit (CLI --tls implicit)."}
 	var b bytes.Buffer
 	render(&b, r, false)
 	golden(t, "failure.golden", b.Bytes())
@@ -172,5 +173,53 @@ func TestClean(t *testing.T) {
 		if got := clean(in); got != want {
 			t.Errorf("clean(%q) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+func TestRunJSONErrors(t *testing.T) {
+	for _, tc := range []struct {
+		args []string
+		code string
+	}{
+		{[]string{"--json"}, "usage"},
+		{[]string{"--json", "smtp.example.com"}, "invalid_target"},
+		{[]string{"--json", "--helo", "bad name", "192.0.2.1:25"}, "invalid_config"},
+		{[]string{"--json", "--bogus", "a:25"}, "usage"},
+		{[]string{"a:25", "--json", "--fail-on", "nope"}, "usage"},
+	} {
+		code, out, errOut := runCLI(t, tc.args...)
+		var m struct {
+			Error struct{ Code, Message string } `json:"error"`
+		}
+		if code != exitUsage || json.Unmarshal([]byte(out), &m) != nil || m.Error.Code != tc.code || m.Error.Message == "" || errOut == "" {
+			t.Errorf("args %q: exit %d, stdout %q", tc.args, code, out)
+		}
+	}
+}
+
+func TestRunFailOn(t *testing.T) {
+	srv := smtptest.NewServer(t, smtptest.Session{}.Handle)
+	if code, _, _ := runCLI(t, srv.Addr, "--fail-on", "starttls_not_advertised"); code != exitFindings {
+		t.Errorf("listed finding: exit %d, want %d", code, exitFindings)
+	}
+	if code, _, _ := runCLI(t, srv.Addr, "--fail-on", "certificate_expired"); code != exitOK {
+		t.Errorf("unlisted finding: exit %d, want 0", code)
+	}
+	if code, _, _ := runCLI(t, srv.Addr, "--fail-on", "any"); code != exitFindings {
+		t.Errorf("any: exit %d, want %d", code, exitFindings)
+	}
+}
+
+func TestCLIReference(t *testing.T) {
+	_, _, help := runCLI(t, "-h")
+	page := "# smtpcheck command line\n\nGenerated from `smtpcheck -h` by `just golden`.\n\n```\n" + help + "```\n"
+	path := filepath.Join("..", "..", "docs", "cli.md")
+	if *update {
+		if err := os.WriteFile(path, []byte(page), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if want, err := os.ReadFile(path); err != nil || string(want) != page {
+		t.Errorf("docs/cli.md is out of date with the flags; run: just golden")
 	}
 }
