@@ -35,7 +35,7 @@ jobs:
   smtp:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: "1.27.x"
       - run: go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@v0.1.0

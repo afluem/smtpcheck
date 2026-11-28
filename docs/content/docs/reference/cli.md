@@ -53,4 +53,10 @@ Exit status:
 
 With --json, stdout always holds one JSON object: the report, or
 {"error": {"code": ..., "message": ...}} for exit status 2.
+
+Progress:
+  While the probe waits, stderr shows the stage and the seconds spent out of
+  --timeout, then erases that line before the report. It appears only when
+  stderr is a terminal: a pipe, TERM=dumb or a detected AI agent (AI_AGENT,
+  AGENT, CODEX_SANDBOX and similar) gets none.
 ```

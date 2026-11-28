@@ -60,16 +60,22 @@ Exit status:
 
 With --json, stdout always holds one JSON object: the report, or
 {"error": {"code": ..., "message": ...}} for exit status 2.
+
+Progress:
+  While the probe waits, stderr shows the stage and the seconds spent out of
+  --timeout, then erases that line before the report. It appears only when
+  stderr is a terminal: a pipe, TERM=dumb or a detected AI agent (AI_AGENT,
+  AGENT, CODEX_SANDBOX and similar) gets none.
 `
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	code := run(ctx, os.Args[1:], os.Stdout, os.Stderr, useColor(os.Stdout))
+	code := run(ctx, os.Args[1:], os.Stdout, os.Stderr, useColor(os.Stdout), showProgress(isTerminal(os.Stderr), isTerminal(os.Stdout), os.Getenv))
 	stop()
 	os.Exit(code)
 }
 
-func run(ctx context.Context, args []string, stdout, stderr io.Writer, color bool) int {
+func run(ctx context.Context, args []string, stdout, stderr io.Writer, color, showProgress bool) int {
 	wantJSON := slices.ContainsFunc(args, func(a string) bool { return a == "-json" || a == "--json" || a == "-json=true" || a == "--json=true" })
 	usageErr := func(code, msg string) int {
 		if wantJSON {
@@ -143,7 +149,19 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, color boo
 		p.RootCAs = pool
 	}
 
+	var bar *progress
+	if showProgress {
+		timeout := p.Timeout
+		if timeout == 0 {
+			timeout = smtpcheck.DefaultTimeout
+		}
+		bar = startProgress(stderr, timeout)
+		p.Progress = bar.stage
+	}
 	report, err := p.Probe(ctx, positional[0])
+	if bar != nil {
+		bar.Stop()
+	}
 	if report == nil {
 		code := "usage"
 		switch {
@@ -212,8 +230,7 @@ func useColor(f *os.File) bool {
 	if _, ok := os.LookupEnv("NO_COLOR"); ok || os.Getenv("TERM") == "dumb" {
 		return false
 	}
-	fi, err := f.Stat()
-	return err == nil && fi.Mode()&os.ModeCharDevice != 0
+	return isTerminal(f)
 }
 
 func formatDuration(d time.Duration) string {

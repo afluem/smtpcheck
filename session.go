@@ -62,6 +62,7 @@ func (s *session) resolve() bool {
 		return true
 	}
 	network := map[string]string{"tcp": "ip", "tcp4": "ip4", "tcp6": "ip6"}[s.cfg.network]
+	s.progress(StageResolve, s.target.host)
 	start := time.Now()
 	addrs, err := s.cfg.resolver.LookupNetIP(s.ctx, network, s.target.host)
 	st := Stage{Name: StageResolve, Duration: time.Since(start)}
@@ -89,6 +90,7 @@ func (s *session) connect() bool {
 	for i, a := range s.r.Addresses {
 		ap := netip.AddrPortFrom(a, s.target.port)
 		actx, cancel := s.attemptContext(len(s.r.Addresses) - i)
+		s.progress(StageConnect, ap.String())
 		start := time.Now()
 		c, err := s.cfg.dial(actx, s.cfg.network, ap.String())
 		cancel()
@@ -129,6 +131,7 @@ func (s *session) handshake() bool {
 		InsecureSkipVerify: true,
 		MinVersion:         tls.VersionTLS10,
 	})
+	s.progress(StageTLS, s.cfg.identity)
 	start := time.Now()
 	err := tc.HandshakeContext(s.ctx)
 	st := Stage{Name: StageTLS, Duration: time.Since(start)}
@@ -260,6 +263,7 @@ func (s *session) quitAfterRejection(err error, rep Reply) {
 
 func (s *session) exchange(name StageName, cmd string) (Stage, Reply, error) {
 	st := Stage{Name: name, Command: cmd}
+	s.progress(name, cmd)
 	start := time.Now()
 	if cmd != "" {
 		if _, err := io.WriteString(s.conn, cmd+"\r\n"); err != nil {
@@ -285,6 +289,12 @@ func (s *session) exchange(name StageName, cmd string) (Stage, Reply, error) {
 }
 
 func (s *session) record(st Stage) { s.r.Stages = append(s.r.Stages, st) }
+
+func (s *session) progress(stage StageName, subject string) {
+	if s.cfg.progress != nil {
+		s.cfg.progress(stage, subject)
+	}
+}
 
 func (s *session) fail(st Stage, err error) {
 	kind, err := s.classify(st.Name, err)

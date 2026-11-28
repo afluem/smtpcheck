@@ -38,7 +38,9 @@ The skill source is
 - `failure.hint` says what to check next; `failure.doc_url` and every
   `findings[].doc_url` link to a page in this site.
 - No prompts, no color outside a terminal, diagnostics on stderr, stable exit
-  codes.
+  codes. The progress line people see while a probe waits is never drawn
+  for a pipe or for an agent that sets `AI_AGENT`, `AGENT` or a known vendor
+  marker such as `CODEX_SANDBOX`.
 
 ## Documentation for agents
 

@@ -115,7 +115,7 @@ func TestRenderFailure(t *testing.T) {
 func runCLI(t *testing.T, args ...string) (int, string, string) {
 	t.Helper()
 	var out, errOut bytes.Buffer
-	code := run(context.Background(), args, &out, &errOut, false)
+	code := run(context.Background(), args, &out, &errOut, false, false)
 	return code, out.String(), errOut.String()
 }
 
@@ -153,7 +153,7 @@ func TestRunInterrupted(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	time.AfterFunc(100*time.Millisecond, cancel)
 	var out, errOut bytes.Buffer
-	if code := run(ctx, []string{srv.Addr, "--json"}, &out, &errOut, false); code != exitInterrupted {
+	if code := run(ctx, []string{srv.Addr, "--json"}, &out, &errOut, false, false); code != exitInterrupted {
 		t.Fatalf("code = %d", code)
 	}
 	if !json.Valid(out.Bytes()) {

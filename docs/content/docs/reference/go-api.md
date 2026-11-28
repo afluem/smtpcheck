@@ -13,7 +13,7 @@ This page is the map.
 | Identifier | Purpose |
 |---|---|
 | `Probe(ctx, target) (*Report, error)` | Probe with default settings |
-| `Prober` | Settings: `Timeout`, `TLS`, `HelloName`, `ServerName`, `RootCAs`, `Network`, `DialContext`, `Resolver` |
+| `Prober` | Settings: `Timeout`, `TLS`, `HelloName`, `ServerName`, `RootCAs`, `Network`, `DialContext`, `Resolver`, `Progress` |
 | `(*Prober).Probe(ctx, target)` | Probe with those settings; safe for concurrent use |
 | `TLSMode` | `TLSAuto`, `TLSStartTLS`, `TLSImplicit`, `TLSNone`; implements `encoding.TextUnmarshaler` |
 | `ErrInvalidTarget`, `ErrInvalidConfig` | Wrapped by the error for invalid input |

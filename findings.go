@@ -205,8 +205,10 @@ func failureHint(r *Report) string {
 		return "The name did not resolve. For a mail domain, probe the host from its MX record (dig +short MX example.com)."
 	case f.Kind == FailureRefused:
 		return "Nothing accepted the connection on that port, or a firewall rejected it."
-	case f.Kind == FailureTimeout && f.Stage == StageConnect:
+	case f.Kind == FailureTimeout && f.Stage == StageConnect && connectPort(r) == 25:
 		return "No TCP answer before the timeout. A firewall may be dropping the traffic; many networks and cloud providers block outbound port 25."
+	case f.Kind == FailureTimeout && f.Stage == StageConnect:
+		return "No TCP answer before the timeout. The host may not run SMTP on this port, or a firewall drops the traffic. Check the SMTP host name your provider documents; it is often not the domain itself, for example smtp.example.com rather than example.com."
 	case f.Kind == FailureUnreachable && f.Stage == StageConnect:
 		return "No route to the address. If only IPv6 failed, retry over IPv4 (Network tcp4, CLI -4)."
 	case f.Stage == StageGreeting && (f.Kind == FailureTimeout || f.Kind == FailureProtocol) && r.Mode == TLSStartTLS:
@@ -217,4 +219,11 @@ func failureHint(r *Report) string {
 		return "The server refused the session at the greeting; the reply text usually says why (often the probing address is blocked or rate limited)."
 	}
 	return ""
+}
+
+func connectPort(r *Report) uint16 {
+	if st := r.Stage(StageConnect); st != nil {
+		return st.Address.Port()
+	}
+	return 0
 }

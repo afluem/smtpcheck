@@ -48,6 +48,19 @@ report, err := p.Probe(ctx, "203.0.113.25:25")
 | `Network` | `tcp` | Restrict to `tcp4` or `tcp6` |
 | `DialContext` | `net.Dialer` | Enforce an address policy, use a proxy, test |
 | `Resolver` | `net.DefaultResolver` | Query specific DNS servers |
+| `Progress` | nil | Show which stage is running while the probe waits |
+
+`Progress` is called as each stage starts, with what it acts on: the host
+while resolving, the `ip:port` being dialed, the TLS server name, or the SMTP
+command. It runs on the goroutine that called `Probe`, so keep it short:
+
+```go
+p := smtpcheck.Prober{
+	Progress: func(stage smtpcheck.StageName, subject string) {
+		log.Printf("%s %s", stage, subject)
+	},
+}
+```
 
 ## Errors and failures
 

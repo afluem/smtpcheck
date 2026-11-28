@@ -150,6 +150,15 @@ type Prober struct {
 	// Resolver resolves the target name. Nil means net.DefaultResolver.
 	// Set it to query specific DNS servers through Resolver.Dial.
 	Resolver *net.Resolver
+
+	// Progress, if set, is called each time a stage starts, so a caller
+	// can show what the probe is waiting for. subject is what the stage
+	// acts on: the host for StageResolve, the "ip:port" being dialed for
+	// StageConnect (once per address tried), the TLS server name for
+	// StageTLS, the command sent for the SMTP stages ("EHLO [192.0.2.10]"),
+	// and empty for StageGreeting. It runs on the goroutine that called
+	// Probe, which waits for it to return.
+	Progress func(stage StageName, subject string)
 }
 
 // Probe probes target with the default settings. See [Prober.Probe].
@@ -293,16 +302,18 @@ type config struct {
 	network  string
 	dial     func(ctx context.Context, network, address string) (net.Conn, error)
 	resolver *net.Resolver
+	progress func(stage StageName, subject string)
 }
 
 func (p *Prober) config(t target) (config, error) {
 	cfg := config{
-		timeout: p.Timeout,
-		mode:    p.TLS,
-		hello:   p.HelloName,
-		roots:   p.RootCAs,
-		network: p.Network,
-		dial:    p.DialContext,
+		timeout:  p.Timeout,
+		mode:     p.TLS,
+		hello:    p.HelloName,
+		roots:    p.RootCAs,
+		network:  p.Network,
+		dial:     p.DialContext,
+		progress: p.Progress,
 	}
 	cfg.resolver = p.Resolver
 	if cfg.resolver == nil {
