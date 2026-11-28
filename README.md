@@ -1,3 +1,5 @@
+<img alt="EHLO Guild" src="docs/static/images/logo.svg" width="48" height="48">
+
 # smtpcheck
 
 Inspect any SMTP server without sending mail.

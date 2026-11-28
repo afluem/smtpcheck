@@ -4,13 +4,9 @@ layout: hextra-home
 description: Inspect an SMTP server without sending mail. Every stage timed, TLS and certificates checked, failures explained.
 ---
 
-{{< hextra/hero-badge link="https://github.com/ehloguild/smtpcheck" >}}
-  <div class="hx:w-2 hx:h-2 hx:rounded-full hx:bg-primary-400"></div>
-  <span>Open source - Go library and CLI - Apache-2.0</span>
-  {{< icon name="arrow-circle-right" attributes="height=14" >}}
-{{< /hextra/hero-badge >}}
+<span class="eg-eyebrow">Open source - Go library and CLI - Apache-2.0</span>
 
-<div class="hx:mt-6 hx:mb-6">
+<div class="hx:mt-4 hx:mb-6">
 {{< hextra/hero-headline >}}
   Inspect any SMTP server.&nbsp;<br class="hx:sm:block hx:hidden" />Send nothing.
 {{< /hextra/hero-headline >}}
@@ -22,14 +18,45 @@ description: Inspect an SMTP server without sending mail. Every stage timed, TLS
 {{< /hextra/hero-subtitle >}}
 </div>
 
-<div class="hx:flex hx:flex-wrap hx:gap-3 hx:items-center">
-{{< hextra/hero-button text="Quickstart" link="docs/quickstart" >}}
-{{< hextra/hero-button text="View on GitHub" link="https://github.com/ehloguild/smtpcheck" style="background: transparent; color: inherit; border: 1px solid rgb(148 163 184 / 0.4);" >}}
+<div class="hx:flex hx:flex-wrap hx:gap-4 hx:items-center">
+<a class="eg-button eg-button--primary not-prose" href="docs/quickstart/">Quickstart</a>
+<a class="eg-button not-prose" href="https://github.com/ehloguild/smtpcheck">View on GitHub</a>
 </div>
 
-<div class="smtp-install"><span class="t-dim">$</span> go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@latest</div>
+{{< install command="go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@latest" >}}
 
-{{< terminal >}}
+<div class="hx:mt-8 hx:flex hx:flex-wrap hx:gap-4 hx:items-start">
+<div class="hx:grow hx:min-w-0" style="flex-basis: 36rem">
+
+{{< receipt title="smtpcheck output" target="smtp.example.com:587" >}}
+<span class="eg-prompt">$</span> smtpcheck smtp.example.com:587
+smtp.example.com:587  <span class="eg-dim">starttls</span>
+
+  resolve     203.0.113.25, 2001:db8::25                         <span class="eg-dim">3.2ms</span>
+  connect     203.0.113.25:587                                  <span class="eg-dim">24.1ms</span>
+  greeting    220 smtp.example.com ESMTP ready                  <span class="eg-dim">18.4ms</span>
+  ehlo        250 smtp.example.com, 3 extensions                <span class="eg-dim">12.0ms</span>
+  starttls    220 2.0.0 Ready to start TLS                       <span class="eg-dim">5.3ms</span>
+  tls         TLS 1.3, TLS_AES_128_GCM_SHA256                   <span class="eg-dim">41.7ms</span>
+  ehlo (tls)  250 smtp.example.com, 7 extensions                <span class="eg-dim">11.2ms</span>
+  quit        221 2.0.0 Bye                                      <span class="eg-dim">2.0ms</span>
+                                                               131.4ms
+
+  certificate CN=smtp.example.com
+              <span class="eg-dim">issued by CN=Example Issuing CA,O=Example</span>
+              <span class="eg-ok">trusted</span>, <span class="eg-ok">matches smtp.example.com</span>, expires 2026-12-28 (30 days)
+  extensions  PIPELINING, SIZE 35882577, AUTH PLAIN LOGIN,
+              ENHANCEDSTATUSCODES, 8BITMIME, SMTPUTF8, CHUNKING
+
+Findings
+  <span class="eg-warn">extensions_changed_after_tls</span> <span class="eg-dim">(ehlo_tls)</span>
+    After TLS the server added AUTH PLAIN LOGIN, ENHANCEDSTATUSCODES, 8BITMIME,
+    SMTPUTF8, CHUNKING.
+{{< /receipt >}}
+
+</div>
+{{< stamp port="587" caption="Submission" name="smtpcheck" href="https://github.com/ehloguild/smtpcheck" >}}
+</div>
 
 <div class="hx:mt-16"></div>
 
@@ -37,17 +64,14 @@ description: Inspect an SMTP server without sending mail. Every stage timed, TLS
   {{< hextra/feature-card
     title="Every stage, timed"
     subtitle="Resolve, connect, greeting, EHLO, STARTTLS, TLS, EHLO again and QUIT, each with its reply and a monotonic duration. A stage that never ran is absent, not zero."
-    style="background: radial-gradient(ellipse at 50% 80%,rgba(13,159,122,0.16),hsla(0,0%,100%,0));"
   >}}
   {{< hextra/feature-card
     title="Encrypted is not authenticated"
     subtitle="The probe completes the handshake with any certificate so it can describe it, then checks trust, hostname and validity separately. An unverified chain is never reported as trusted."
-    style="background: radial-gradient(ellipse at 50% 80%,rgba(56,189,248,0.14),hsla(0,0%,100%,0));"
   >}}
   {{< hextra/feature-card
     title="Before and after STARTTLS"
     subtitle="Extensions are parsed into keywords and parameters, kept separately for each side of the TLS upgrade, and compared. Many servers offer AUTH only after TLS; now you can see it."
-    style="background: radial-gradient(ellipse at 50% 80%,rgba(168,85,247,0.13),hsla(0,0%,100%,0));"
   >}}
   {{< hextra/feature-card
     title="Failures are evidence"
@@ -65,7 +89,7 @@ description: Inspect an SMTP server without sending mail. Every stage timed, TLS
 
 <div class="hx:mt-16"></div>
 
-<div style="width:100%">
+<div class="hx:w-full">
 
 {{< cards cols="3" >}}
   {{< card link="docs/quickstart" title="Quickstart" icon="lightning-bolt" subtitle="Install and run your first probe in under a minute." >}}

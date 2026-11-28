@@ -1,0 +1,5 @@
+{{- $html := trim .Inner "\n " -}}
+<figure class="eg-example not-prose"{{ with .Get "label" }} aria-label="{{ . }}"{{ end }}>
+<div class="eg-example-stage">{{ $html | safeHTML }}</div>
+</figure>
+{{ if ne (.Get "source") "false" }}<div class="hextra-code-block hx:relative hx:mt-2">{{ highlight $html "html" "" }}</div>{{ end }}

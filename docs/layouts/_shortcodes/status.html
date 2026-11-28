@@ -1,0 +1,10 @@
+{{- $status := .Get "status" | default "unknown" -}}
+{{- $words := dict "ok" "Ok" "warn" "Warn" "fail" "Fail" "unknown" "Unknown" -}}
+{{- if not (isset $words $status) }}{{ errorf "status: status must be ok, warn, fail or unknown (%s)" .Position }}{{ end -}}
+{{- $icons := dict
+  "ok" `<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>`
+  "warn" `<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>`
+  "fail" `<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>`
+  "unknown" `<circle cx="12" cy="12" r="10" stroke-dasharray="3.2 3.2"/>`
+-}}
+<span class="eg-status{{ if ne $status "unknown" }} eg-status--{{ $status }}{{ end }} not-prose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ index $icons $status | safeHTML }}</svg>{{ .Get "word" | default (index $words $status) }}</span>

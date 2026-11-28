@@ -31,6 +31,12 @@ want the [agents guide](https://ehloguild.github.io/smtpcheck/docs/guides/ai-age
 - `schema/report/v1.json`: the published JSON contract.
 - `docs/`: the documentation site (Hugo with the Hextra theme, its own
   `go.mod`), published to GitHub Pages by `.github/workflows/docs.yml`.
+  Its theme comes from the EHLO Guild design system (`ehloguild/design-system`,
+  `just hugo-kit <this repo>/docs`): `assets/css/custom.css`, the shortcodes
+  `install`, `receipt`, `rubber`, `status`, `stamp`, `postmark`, `note` and
+  `example`, `layouts/_partials/custom/head-end.html`, `static/images/logo*.svg`
+  and the favicons. Never edit those by hand; change the design system and
+  run the kit again.
 - `scripts/install.sh`: the release installer.
 
 ## Rules
