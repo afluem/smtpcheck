@@ -1,0 +1,10 @@
+smtp.example.com:587  starttls
+
+  resolve     203.0.113.25, 2001:db8::25                               3.2ms
+  connect     203.0.113.25:587                                        24.1ms
+  greeting    no response within the 30s probe timeout                30.00s
+                                                                      30.03s
+
+Failed at greeting: timeout
+  The connection opened but no greeting arrived. If this port expects implicit
+  TLS, retry with --tls implicit.
