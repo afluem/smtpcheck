@@ -26,6 +26,25 @@ archives:
       - LICENSE
       - README.md
 
+nfpms:
+  - id: packages
+    ids: [smtpcheck]
+    package_name: smtpcheck
+    file_name_template: "{{ .ConventionalFileName }}"
+    formats: [deb, rpm, apk]
+    vendor: EHLO Guild
+    maintainer: EHLO Guild
+    homepage: https://ehloguild.github.io/smtpcheck/
+    description: Inspect an SMTP server without sending mail. Every stage timed, TLS and certificates checked, failures explained.
+    license: Apache-2.0
+    section: net
+    bindir: /usr/bin
+    contents:
+      - src: LICENSE
+        dst: /usr/share/doc/smtpcheck/LICENSE
+      - src: README.md
+        dst: /usr/share/doc/smtpcheck/README.md
+
 checksum:
   name_template: checksums.txt
 

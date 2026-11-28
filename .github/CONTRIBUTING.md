@@ -57,11 +57,16 @@ Maintainers release from `main` after `just check-ci` passes in CI:
 1. Set `version` in `.claude-plugin/plugin.json` to the release version
    without the `v`, in the release commit.
 2. Create an annotated tag `vX.Y.Z` on that commit and push it. The `release`
-   workflow runs `just check-ci`, builds the archives with GoReleaser
-   (`.goreleaser.yaml`), and publishes checksums, SBOMs and build-provenance
-   attestations to a draft GitHub release.
+   workflow runs `just check-ci`, builds the archives and the `.deb`, `.rpm`
+   and `.apk` packages with GoReleaser (`.goreleaser.yaml`), and publishes
+   checksums, SBOMs and build-provenance attestations to a draft GitHub
+   release.
 3. Edit the draft notes (added, changed, fixed, and any change to the JSON
    format or finding codes) and publish the release.
+4. Publishing runs the `homebrew` workflow, which asks `ehloguild/homebrew-tap`
+   to verify the archives and open a pull request with the new formula. Merge
+   that pull request to publish the version to Homebrew. To retry, run the
+   `homebrew` workflow by hand with the tag.
 
 To try the pipeline locally: `goreleaser release --snapshot --clean --skip=sbom`
 (GoReleaser v2.20.3).

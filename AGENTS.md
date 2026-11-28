@@ -38,6 +38,9 @@ want the [agents guide](https://ehloguild.github.io/smtpcheck/docs/guides/ai-age
   and the favicons. Never edit those by hand; change the design system and
   run the kit again.
 - `scripts/install.sh`: the release installer.
+- `.goreleaser.yaml`: release archives and the `.deb`, `.rpm` and `.apk`
+  packages (`nfpms`). `.github/workflows/homebrew.yml` runs when a release is
+  published and asks `ehloguild/homebrew-tap` to render and test the formula.
 
 ## Rules
 

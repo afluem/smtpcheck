@@ -1,0 +1,41 @@
+name: homebrew
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release tag to publish to ehloguild/homebrew-tap, such as v0.1.0
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: homebrew
+  cancel-in-progress: false
+
+jobs:
+  tap:
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: release
+    permissions: {}
+    steps:
+      - id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: ehloguild
+          repositories: homebrew-tap
+          permission-actions: write
+      - name: Ask the tap to publish the release
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          TAG: ${{ inputs.version || github.event.release.tag_name }}
+          REVIEWER: ${{ github.actor }}
+        run: |
+          gh workflow run publish-release.yml --repo ehloguild/homebrew-tap \
+            --field version="$TAG" --field reviewer="$REVIEWER"

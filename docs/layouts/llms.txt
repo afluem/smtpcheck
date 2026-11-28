@@ -6,7 +6,7 @@ smtpcheck connects to one SMTP endpoint (host:port), runs greeting, EHLO, STARTT
 
 Instructions for agents:
 
-- Install: `go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@latest`, or `curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/scripts/install.sh | sh`.
+- Install: `brew install ehloguild/tap/smtpcheck`, `go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@latest`, a `.deb`, `.rpm` or `.apk` from the release, or `curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/scripts/install.sh | sh`.
 - Skill: `npx skills add ehloguild/smtpcheck` (Claude Code: `/plugin install smtpcheck --marketplace ehloguild/smtpcheck`).
 - Run `smtpcheck host:port --json`. stdout is one JSON object. Read `failure` (stage, kind, hint) first, then `tls.authenticated`, then `findings[].code`.
 - A connect timeout on port 25 from a laptop, CI runner or cloud VM usually means outbound port 25 is blocked on that network, not that the server is down.

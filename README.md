@@ -37,10 +37,15 @@ smtp.example.com:587  starttls
 ## Install
 
 ```
+brew install ehloguild/tap/smtpcheck
+```
+
+```
 go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@latest
 ```
 
-Install script, release archives and the library:
+`.deb`, `.rpm` and `.apk` packages, the install script, release archives and
+the library:
 [Installation](https://ehloguild.github.io/smtpcheck/docs/installation/).
 
 ## Use
