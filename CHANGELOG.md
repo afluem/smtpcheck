@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.3.0](https://github.com/ehloguild/smtpcheck/compare/v0.2.0...v0.3.0) (2026-11-29)
+
+
+### Added
+
+* serve probes to ai agents as a local mcp server ([0c1e42b](https://github.com/ehloguild/smtpcheck/commit/0c1e42bbb311a53f95307155fdb5fda1d44aa3e4))
+
+
+### Fixed
+
+* **mcp:** send no response to a probe canceled before its report ([5b9dcb1](https://github.com/ehloguild/smtpcheck/commit/5b9dcb1606238bb3fa4f40453beb4b3ee902b073))
+* report legacy tls servers and harden the mcp server and cli ([eade383](https://github.com/ehloguild/smtpcheck/commit/eade383896c47e1c7dbfc7608d71f28a51a42038))
+* report legacy tls servers and harden the mcp server and cli ([1736e06](https://github.com/ehloguild/smtpcheck/commit/1736e060317f1010cb7f0029f1b04c8ac3ec93e1))
+
 ## [0.2.0](https://github.com/ehloguild/smtpcheck/compare/v0.1.0...v0.2.0) (2026-11-28)
 
 
