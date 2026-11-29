@@ -67,11 +67,19 @@ to you.
 curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/scripts/install.sh | sh
 ```
 
-Installs to `~/.local/bin` after checking the release checksum. Also works on
-macOS and FreeBSD. [Read the script](https://github.com/ehloguild/smtpcheck/blob/main/scripts/install.sh)
+Installs to `~/.local/bin` after checking the release checksum. The same
+command works on macOS, FreeBSD and Windows under Git Bash, MSYS2 or Cygwin. [Read the script](https://github.com/ehloguild/smtpcheck/blob/main/scripts/install.sh)
 before you run it.
 
 ## Windows
+
+In Git Bash, MSYS2 or Cygwin, the install script works as on Linux:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/scripts/install.sh | sh
+```
+
+Without them:
 
 1. Open the [latest release](https://github.com/ehloguild/smtpcheck/releases/latest)
    and download the file that ends in `windows_amd64.zip`

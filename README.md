@@ -36,13 +36,20 @@ smtp.example.com:587  starttls
 
 ## Install
 
-macOS, or Linux with Homebrew:
+The CLI, on macOS, Linux, FreeBSD or Windows (Git Bash), without root:
 
 ```
-brew install ehloguild/tap/smtpcheck
+curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/scripts/install.sh | sh
 ```
 
-Debian, Ubuntu, Fedora, Alpine, Windows or Go: one command for your system in
+The Go library, in your module:
+
+```
+go get github.com/ehloguild/smtpcheck
+```
+
+Homebrew (`brew install ehloguild/tap/smtpcheck`), `go install`, apt, dnf,
+apk and Windows without Git Bash:
 [Installation](https://ehloguild.github.io/smtpcheck/docs/installation/).
 
 ## Use
