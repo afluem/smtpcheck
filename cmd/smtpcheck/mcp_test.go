@@ -1,0 +1,234 @@
+package main
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"encoding/json"
+	"io"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/ehloguild/smtpcheck/internal/smtptest"
+)
+
+type mcpSession struct {
+	t    *testing.T
+	in   *io.PipeWriter
+	out  chan map[string]any
+	done chan error
+}
+
+func startMCP(t *testing.T) *mcpSession {
+	t.Helper()
+	inR, inW := io.Pipe()
+	outR, outW := io.Pipe()
+	s := &mcpSession{t: t, in: inW, out: make(chan map[string]any, 16), done: make(chan error, 1)}
+	go func() {
+		s.done <- serveMCP(context.Background(), inR, outW)
+		_ = outW.Close()
+	}()
+	go func() {
+		sc := bufio.NewScanner(outR)
+		sc.Buffer(make([]byte, 1<<20), 4<<20)
+		for sc.Scan() {
+			var m map[string]any
+			if err := json.Unmarshal(sc.Bytes(), &m); err != nil {
+				t.Errorf("server wrote invalid JSON %q: %v", sc.Text(), err)
+				continue
+			}
+			s.out <- m
+		}
+		close(s.out)
+	}()
+	t.Cleanup(func() { _ = inW.Close() })
+	return s
+}
+
+func (s *mcpSession) send(line string) {
+	s.t.Helper()
+	if _, err := io.WriteString(s.in, line+"\n"); err != nil {
+		s.t.Fatal(err)
+	}
+}
+
+func (s *mcpSession) recv() map[string]any {
+	s.t.Helper()
+	select {
+	case m, ok := <-s.out:
+		if !ok {
+			s.t.Fatal("server closed its output")
+		}
+		return m
+	case <-time.After(10 * time.Second):
+		s.t.Fatal("no response within 10s")
+	}
+	return nil
+}
+
+func (s *mcpSession) call(id int, method, params string) map[string]any {
+	s.t.Helper()
+	if params == "" {
+		params = "{}"
+	}
+	s.send(`{"jsonrpc":"2.0","id":` + itoa(id) + `,"method":"` + method + `","params":` + params + `}`)
+	m := s.recv()
+	if got := m["id"]; got != float64(id) {
+		s.t.Fatalf("response id = %v, want %d: %v", got, id, m)
+	}
+	return m
+}
+
+func itoa(n int) string { b, _ := json.Marshal(n); return string(b) }
+
+func result(t *testing.T, m map[string]any) map[string]any {
+	t.Helper()
+	r, ok := m["result"].(map[string]any)
+	if !ok {
+		t.Fatalf("no result in %v", m)
+	}
+	return r
+}
+
+func errorCode(t *testing.T, m map[string]any) float64 {
+	t.Helper()
+	e, ok := m["error"].(map[string]any)
+	if !ok {
+		t.Fatalf("no error in %v", m)
+	}
+	return e["code"].(float64)
+}
+
+func TestMCPInitializeNegotiatesVersion(t *testing.T) {
+	s := startMCP(t)
+	r := result(t, s.call(1, "initialize", `{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"0"}}`))
+	if r["protocolVersion"] != "2025-06-18" {
+		t.Errorf("protocolVersion = %v; a supported request is echoed", r["protocolVersion"])
+	}
+	if r["serverInfo"].(map[string]any)["name"] != "smtpcheck" || r["capabilities"].(map[string]any)["tools"] == nil {
+		t.Errorf("initialize result = %v", r)
+	}
+	r = result(t, s.call(2, "initialize", `{"protocolVersion":"1999-01-01"}`))
+	if r["protocolVersion"] != mcpProtocolVersions[0] {
+		t.Errorf("protocolVersion = %v; an unknown request gets the latest supported", r["protocolVersion"])
+	}
+}
+
+func TestMCPToolsList(t *testing.T) {
+	s := startMCP(t)
+	tools := result(t, s.call(1, "tools/list", ""))["tools"].([]any)
+	var names []string
+	for _, tool := range tools {
+		tm := tool.(map[string]any)
+		names = append(names, tm["name"].(string))
+		if tm["annotations"].(map[string]any)["readOnlyHint"] != true {
+			t.Errorf("%s is not marked read-only", tm["name"])
+		}
+	}
+	if strings.Join(names, ",") != "probe,explain_code" {
+		t.Errorf("tools = %v", names)
+	}
+}
+
+func TestMCPProbe(t *testing.T) {
+	srv := smtptest.NewServer(t, smtptest.Session{}.Handle)
+	s := startMCP(t)
+	r := result(t, s.call(1, "tools/call", `{"name":"probe","arguments":{"target":"`+srv.Addr+`","tls":"none","timeout_seconds":5}}`))
+	if r["isError"] == true {
+		t.Fatalf("isError: %v", r)
+	}
+	rep := r["structuredContent"].(map[string]any)
+	if rep["target"] != srv.Addr || rep["schema_version"] != float64(1) || rep["failure"] != nil {
+		t.Errorf("report = %v", rep)
+	}
+	text := r["content"].([]any)[0].(map[string]any)["text"].(string)
+	var fromText map[string]any
+	if err := json.Unmarshal([]byte(text), &fromText); err != nil || fromText["target"] != srv.Addr {
+		t.Errorf("text content is not the JSON report: %q", text)
+	}
+}
+
+func TestMCPProbeInvalidArguments(t *testing.T) {
+	s := startMCP(t)
+	for i, args := range []string{
+		`{"target":"no-port"}`,
+		`{"target":"smtp.example.com:587","tls":"sometimes"}`,
+		`{"target":"smtp.example.com:587","timeout_seconds":500}`,
+		`{"target":"smtp.example.com:587","extra":true}`,
+		`{}`,
+	} {
+		r := result(t, s.call(i+1, "tools/call", `{"name":"probe","arguments":`+args+`}`))
+		if r["isError"] != true {
+			t.Errorf("%s: isError = %v; want a tool error", args, r["isError"])
+		}
+	}
+}
+
+func TestMCPExplainCode(t *testing.T) {
+	s := startMCP(t)
+	r := result(t, s.call(1, "tools/call", `{"name":"explain_code","arguments":{"code":"certificate_expired"}}`))
+	if c := r["structuredContent"].(map[string]any); c["kind"] != "finding" || c["meaning"] == "" || !strings.HasSuffix(c["doc_url"].(string), "/findings/certificate_expired/") {
+		t.Errorf("finding = %v", c)
+	}
+	r = result(t, s.call(2, "tools/call", `{"name":"explain_code","arguments":{"code":"timeout"}}`))
+	if c := r["structuredContent"].(map[string]any); c["kind"] != "failure" || c["check"] == "" {
+		t.Errorf("failure = %v", c)
+	}
+	r = result(t, s.call(3, "tools/call", `{"name":"explain_code","arguments":{"code":"made_up"}}`))
+	if r["isError"] != true {
+		t.Errorf("unknown code: %v", r)
+	}
+}
+
+func TestMCPProtocolErrors(t *testing.T) {
+	s := startMCP(t)
+	if c := errorCode(t, s.call(1, "server/discover", "")); c != rpcMethodNotFound {
+		t.Errorf("server/discover code = %v; clients fall back to initialize on method not found", c)
+	}
+	if c := errorCode(t, s.call(2, "tools/call", `{"name":"send_mail"}`)); c != rpcInvalidParams {
+		t.Errorf("unknown tool code = %v", c)
+	}
+	s.send(`{not json`)
+	if c := errorCode(t, s.recv()); c != rpcParseError {
+		t.Errorf("parse error code = %v", c)
+	}
+	s.send(`{"jsonrpc":"2.0","method":"notifications/initialized"}`)
+	if m := s.call(3, "ping", ""); m["result"] == nil {
+		t.Errorf("ping = %v; a notification gets no reply, so the next message is the ping's", m)
+	}
+}
+
+func TestMCPCancelStopsProbe(t *testing.T) {
+	closed := make(chan struct{})
+	srv := smtptest.NewServer(t, func(c *smtptest.Conn) {
+		_, _ = c.Read(make([]byte, 1))
+		close(closed)
+	})
+	s := startMCP(t)
+	s.send(`{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"probe","arguments":{"target":"` + srv.Addr + `","timeout_seconds":60}}}`)
+	time.Sleep(200 * time.Millisecond)
+	s.send(`{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":7,"reason":"test"}}`)
+	select {
+	case <-closed:
+	case <-time.After(3 * time.Second):
+		t.Fatal("the probe kept its connection open after notifications/cancelled")
+	}
+	if m := s.call(8, "ping", ""); m["result"] == nil {
+		t.Errorf("ping = %v", m)
+	}
+	_ = s.in.Close()
+	if err := <-s.done; err != nil {
+		t.Fatal(err)
+	}
+	for m := range s.out {
+		t.Errorf("canceled request got a response: %v", m)
+	}
+}
+
+func TestRunMCPRejectsArguments(t *testing.T) {
+	var errOut bytes.Buffer
+	if code := runMCP(context.Background(), []string{"--json"}, strings.NewReader(""), io.Discard, &errOut); code != exitUsage {
+		t.Errorf("exit %d, want %d", code, exitUsage)
+	}
+}

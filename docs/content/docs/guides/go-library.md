@@ -117,7 +117,9 @@ for _, f := range report.Findings {
 }
 ```
 
-`smtpcheck.FindingCodes()` lists every code the version can report.
+`smtpcheck.FindingCodes()` lists every code the version can report, and
+`Explain()` on a `FindingCode` or `FailureKind` returns what it means and what
+to check, the same text as its documentation page.
 
 ## JSON
 

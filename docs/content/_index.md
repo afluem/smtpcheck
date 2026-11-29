@@ -75,7 +75,7 @@ Findings
   >}}
   {{< hextra/feature-card
     title="Built for agents"
-    subtitle="One JSON object on stdout, a versioned JSON Schema, stable finding codes with a doc page each, an Agent Skill, llms.txt and a Markdown version of every page."
+    subtitle="One JSON object on stdout, a versioned JSON Schema, stable finding codes with a doc page each, a local MCP server, an Agent Skill, llms.txt and a Markdown version of every page."
   >}}
   {{< hextra/feature-card
     title="Safe with hostile servers"

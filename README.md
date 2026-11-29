@@ -66,11 +66,25 @@ fmt.Println(report.TLS.Authenticated(), report.Supports("SMTPUTF8"))
 
 ## With AI agents
 
+In Claude Code, the plugin installs both the MCP server and the skill:
+
+```
+/plugin install smtpcheck --marketplace ehloguild/smtpcheck
+```
+
+MCP server alone, local, from the same binary:
+
+```
+claude mcp add smtpcheck -- smtpcheck mcp
+```
+
+Or the skill, for agents that run shell commands:
+
 ```
 npx skills add ehloguild/smtpcheck
 ```
 
-Agents run `smtpcheck host:port --json` and get one versioned JSON object.
+Both return one versioned JSON object, the same as `smtpcheck host:port --json`.
 See [Use with AI agents](https://ehloguild.github.io/smtpcheck/docs/guides/ai-agents/).
 
 ## Scope

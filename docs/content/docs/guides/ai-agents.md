@@ -1,11 +1,55 @@
 ---
 title: Use with AI agents
 weight: 6
-description: Give coding agents the smtpcheck skill, and rely on its JSON contract.
+description: "Give agents the smtpcheck MCP server or skill, and rely on its JSON contract."
 ---
 
 smtpcheck is designed so an agent can find it, run it and interpret the
-result without guessing.
+result without guessing. There are two ways in: the MCP server, for any app
+that speaks the Model Context Protocol, and the skill, for coding agents that
+run shell commands.
+
+## Use the MCP server
+
+`smtpcheck mcp` runs an MCP server over stdin and stdout. It is part of the
+same binary, runs on your machine and probes from your network, and needs no
+account, key or hosted service. Install smtpcheck first
+([Installation](../../installation/)), then add the server:
+
+{{< tabs >}}
+{{< tab name="Claude Code" >}}
+```bash
+claude mcp add smtpcheck -- smtpcheck mcp
+```
+
+The plugin (`/plugin install smtpcheck --marketplace ehloguild/smtpcheck`)
+adds this server and the skill in one step.
+{{< /tab >}}
+{{< tab name="JSON config" >}}
+For apps configured with an `mcpServers` JSON file, such as Cursor or Claude
+Desktop:
+
+```json
+{
+  "mcpServers": {
+    "smtpcheck": { "command": "smtpcheck", "args": ["mcp"] }
+  }
+}
+```
+{{< /tab >}}
+{{< /tabs >}}
+
+| Tool           | Arguments                                                                 | Returns                                                                 |
+| -------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `probe`        | `target` (required, `host:port`), `tls`, `timeout_seconds`, `server_name`, `network` | The JSON report, the same as `--json`                                    |
+| `explain_code` | `code` (a `findings[].code` or `failure.kind`)                            | What it means, what to check, and its documentation page                |
+
+- Both tools are read-only. `probe` sends only EHLO, HELO, STARTTLS and QUIT,
+  never mail or credentials.
+- A server that does not answer or rejects the session is a normal result,
+  read from `failure`; the tool reports an error only for invalid arguments.
+- The probe leaves from the machine running the server, so outbound port 25
+  is often blocked there, as it is for the CLI.
 
 ## Install the skill
 
@@ -56,10 +100,3 @@ The skill source is
 - A `connect` timeout on port 25 does not mean the server is down.
 - A clean report does not mean mail will be delivered.
 - An untrusted certificate on an MX does not mean delivery fails.
-
-## Why there is no MCP server
-
-smtpcheck is one read-only operation with no account or login. Coding agents
-already run CLIs, and the JSON output plus the skill give them what a tool
-call would. A local `smtpcheck mcp` command is planned only if chat-only
-clients become a goal.

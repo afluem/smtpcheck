@@ -198,6 +198,30 @@ func (c FindingCode) DocURL() string { return docsBase + "findings/" + string(c)
 // DocURL returns the documentation link for the failure kind.
 func (k FailureKind) DocURL() string { return docsBase + "failures/" + string(k) + "/" }
 
+// Explain returns the finding's title, what it means and what to check, as
+// documented at its DocURL. ok is false for a code this version does not
+// report.
+func (c FindingCode) Explain() (title, meaning, check string, ok bool) {
+	for _, d := range findingDocs {
+		if d.code == c {
+			return d.title, d.meaning, d.check, true
+		}
+	}
+	return "", "", "", false
+}
+
+// Explain returns what the failure kind means and what to check, as
+// documented at its DocURL. ok is false for a kind this version does not
+// report.
+func (k FailureKind) Explain() (meaning, check string, ok bool) {
+	for _, d := range failureDocs {
+		if d.kind == k {
+			return d.meaning, d.check, true
+		}
+	}
+	return "", "", false
+}
+
 func failureHint(r *Report) string {
 	f := r.Failure
 	switch {

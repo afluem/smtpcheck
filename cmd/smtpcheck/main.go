@@ -34,6 +34,7 @@ const (
 )
 
 const usage = `Usage: smtpcheck [flags] host:port
+       smtpcheck mcp
 
 Inspect an SMTP endpoint without sending mail: greeting, EHLO extensions,
 STARTTLS or implicit TLS, the certificate, and the time each stage took.
@@ -43,6 +44,10 @@ Examples:
   smtpcheck mx.example.com:25 --json
   smtpcheck smtp.example.com:465 --tls implicit
   smtpcheck smtp.example.com:587 --fail-on certificate_expired,starttls_not_advertised
+
+smtpcheck mcp serves the probe to AI agents as an MCP server over stdio,
+with the tools probe and explain_code. Add it to Claude Code with:
+  claude mcp add smtpcheck -- smtpcheck mcp
 
 Documentation:
   https://ehloguild.github.io/smtpcheck/
@@ -70,6 +75,11 @@ Progress:
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	if len(os.Args) > 1 && os.Args[1] == "mcp" {
+		code := runMCP(ctx, os.Args[2:], os.Stdin, os.Stdout, os.Stderr)
+		stop()
+		os.Exit(code)
+	}
 	code := run(ctx, os.Args[1:], os.Stdout, os.Stderr, useColor(os.Stdout), showProgress(isTerminal(os.Stderr), isTerminal(os.Stdout), os.Getenv))
 	stop()
 	os.Exit(code)
@@ -238,4 +248,16 @@ func formatDuration(d time.Duration) string {
 		return fmt.Sprintf("%.2fs", d.Seconds())
 	}
 	return fmt.Sprintf("%.1fms", float64(d)/float64(time.Millisecond))
+}
+
+func runMCP(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	if len(args) > 0 {
+		fmt.Fprintln(stderr, "smtpcheck mcp: takes no arguments; it serves MCP over stdin and stdout")
+		return exitUsage
+	}
+	if err := serveMCP(ctx, stdin, stdout); err != nil {
+		fmt.Fprintln(stderr, "smtpcheck mcp:", err)
+		return exitFailed
+	}
+	return exitOK
 }

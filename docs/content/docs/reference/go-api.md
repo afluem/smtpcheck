@@ -30,6 +30,6 @@ This page is the map.
 | `Reply` | Code, enhanced status code, lines |
 | `Extensions`, `Extension` | Advertised keywords and parameters; `Has`, `Get`, `Size`, `AuthMechanisms` |
 | `TLS`, `Certificate` | Version, cipher suite, chain; `Trusted`, `HostnameMatches`, `Authenticated` |
-| `Finding`, `FindingCode` | Observation with a stable code; `FindingCodes()`, `DocURL()` |
-| `Failure`, `FailureKind` | Where and why the session stopped, with `Hint`; `DocURL()` |
+| `Finding`, `FindingCode` | Observation with a stable code; `FindingCodes()`, `DocURL()`, `Explain()` |
+| `Failure`, `FailureKind` | Where and why the session stopped, with `Hint`; `DocURL()`, `Explain()` |
 | `ReportSchemaVersion` | Version of the JSON format |

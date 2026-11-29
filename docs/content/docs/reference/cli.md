@@ -10,6 +10,7 @@ weight: 1
 
 ```text
 Usage: smtpcheck [flags] host:port
+       smtpcheck mcp
 
 Inspect an SMTP endpoint without sending mail: greeting, EHLO extensions,
 STARTTLS or implicit TLS, the certificate, and the time each stage took.
@@ -19,6 +20,10 @@ Examples:
   smtpcheck mx.example.com:25 --json
   smtpcheck smtp.example.com:465 --tls implicit
   smtpcheck smtp.example.com:587 --fail-on certificate_expired,starttls_not_advertised
+
+smtpcheck mcp serves the probe to AI agents as an MCP server over stdio,
+with the tools probe and explain_code. Add it to Claude Code with:
+  claude mcp add smtpcheck -- smtpcheck mcp
 
 Documentation:
   https://ehloguild.github.io/smtpcheck/

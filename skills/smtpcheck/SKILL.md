@@ -13,6 +13,10 @@ mail, authenticates or tests relaying.
 
 ## 1. Install or locate it
 
+If an `smtpcheck` MCP server is connected, call its `probe` tool with the
+target instead of the shell; it returns the same JSON report as `--json`, and
+`explain_code` describes any code in it.
+
 ```bash
 command -v smtpcheck || go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@latest
 ```

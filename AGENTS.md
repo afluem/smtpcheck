@@ -27,7 +27,9 @@ want the [agents guide](https://ehloguild.github.io/smtpcheck/docs/guides/ai-age
 - `internal/reply`: the bounded reader for untrusted SMTP replies, fuzzed by
   `FuzzReadReply`.
 - `internal/smtptest`: scripted SMTP server, TLS fixtures, fake DNS resolver.
-- `cmd/smtpcheck`: the CLI; it uses only the public API.
+- `cmd/smtpcheck`: the CLI and `smtpcheck mcp`, the MCP server over stdio
+  (`mcp.go`: JSON-RPC, the tools `probe` and `explain_code`); both use only
+  the public API.
 - `schema/report/v1.json`: the published JSON contract.
 - `docs/`: the documentation site (Hugo with the Hextra theme, its own
   `go.mod`), published to GitHub Pages by `.github/workflows/docs.yml`.
@@ -54,7 +56,9 @@ want the [agents guide](https://ehloguild.github.io/smtpcheck/docs/guides/ai-age
   change carries `!` and a `BREAKING CHANGE:` footer with how to migrate.
   Never edit `CHANGELOG.md`, `.release-please-manifest.json` or the version
   in `.claude-plugin/plugin.json` by hand.
-- No dependencies outside the standard library in the root module.
+- No dependencies outside the standard library in the root module. The MCP
+  server is written against the standard library too: do not add an MCP SDK;
+  check protocol changes against the official SDK as a client instead.
 - Tests use `internal/smtptest` and never the network or the current date;
   DNS goes through `smtptest.Resolver`.
 - Diagnostic logic lives in the library, never in the CLI. The CLI only
