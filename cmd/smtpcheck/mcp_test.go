@@ -157,6 +157,7 @@ func TestMCPProbeInvalidArguments(t *testing.T) {
 		`{"target":"smtp.example.com:587","extra":true}`,
 		`{"target":"smtp.example.com:587","network":"udp"}`,
 		`{"target":"smtp.example.com:587","timeout_seconds":-1}`,
+		`{"target":"smtp.example.com:587","timeout_seconds":0}`,
 		`{}`,
 	} {
 		r := result(t, s.call(i+1, "tools/call", `{"name":"probe","arguments":`+args+`}`))
@@ -250,5 +251,78 @@ func TestMCPRejectsNonV2Request(t *testing.T) {
 	s.send(`{"jsonrpc":"1.0","id":1,"method":"ping"}`)
 	if c := errorCode(t, s.recv()); c != rpcInvalidRequest {
 		t.Errorf("code = %v, want %d", c, rpcInvalidRequest)
+	}
+}
+
+func TestMCPInvalidMessages(t *testing.T) {
+	s := startMCP(t)
+	for _, tc := range []struct {
+		line   string
+		code   float64
+		wantID any
+	}{
+		{`{"jsonrpc":"2.0","id":5}`, rpcInvalidRequest, float64(5)},
+		{`{"jsonrpc":"2.0","id":{"a":1},"method":"ping"}`, rpcInvalidRequest, nil},
+		{`{"jsonrpc":"2.0","id":6,"method":5}`, rpcInvalidRequest, float64(6)},
+		{`[{"jsonrpc":"2.0","id":7,"method":"ping"}]`, rpcInvalidRequest, nil},
+	} {
+		s.send(tc.line)
+		m := s.recv()
+		if c := errorCode(t, m); c != tc.code || m["id"] != tc.wantID {
+			t.Errorf("%s: code %v id %v, want %v id %v", tc.line, c, m["id"], tc.code, tc.wantID)
+		}
+	}
+}
+
+func TestMCPSurvivesOversizedLine(t *testing.T) {
+	s := startMCP(t)
+	s.send(`{"jsonrpc":"2.0","id":1,"method":"ping","params":{"x":"` + strings.Repeat("a", mcpMaxMessage) + `"}}`)
+	if c := errorCode(t, s.recv()); c != rpcInvalidRequest {
+		t.Errorf("oversized line: code %v", c)
+	}
+	if m := s.call(2, "ping", ""); m["result"] == nil {
+		t.Errorf("ping after an oversized line = %v", m)
+	}
+}
+
+func TestMCPStopsWhenContextIsDone(t *testing.T) {
+	inR, inW := io.Pipe()
+	defer inW.Close()
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan int, 1)
+	go func() { done <- runMCP(ctx, nil, inR, io.Discard, io.Discard) }()
+	cancel()
+	select {
+	case code := <-done:
+		if code != exitInterrupted {
+			t.Errorf("exit %d, want %d", code, exitInterrupted)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("serveMCP kept running with stdin open after its context was done")
+	}
+}
+
+func TestMCPAnswersProbesBeforeEOF(t *testing.T) {
+	var out bytes.Buffer
+	in := strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"probe","arguments":{"target":"bad"}}}` + "\n")
+	if err := serveMCP(context.Background(), in, &out); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), `"isError":true`) {
+		t.Errorf("a probe sent just before EOF got no answer: %q", out.String())
+	}
+}
+
+func TestMCPRejectsReusedProbeID(t *testing.T) {
+	release := make(chan struct{})
+	srv := smtptest.NewServer(t, func(c *smtptest.Conn) { <-release })
+	defer close(release)
+	s := startMCP(t)
+	probe := `{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"probe","arguments":{"target":"` + srv.Addr + `","timeout_seconds":5}}}`
+	s.send(probe)
+	time.Sleep(100 * time.Millisecond)
+	s.send(probe)
+	if c := errorCode(t, s.recv()); c != rpcInvalidRequest {
+		t.Errorf("reused id: code %v", c)
 	}
 }

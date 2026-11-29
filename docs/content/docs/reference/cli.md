@@ -56,8 +56,10 @@ Exit status:
   3    the session ran to QUIT but reported a finding listed in --fail-on
   130  interrupted
 
-With --json, stdout always holds one JSON object: the report, or
-{"error": {"code": ..., "message": ...}} for exit status 2.
+With --json, stdout holds one JSON object: the report,
+{"smtpcheck_version": ...} for --version, or
+{"error": {"code": ..., "message": ...}} for exit status 2. -h prints this
+help on stderr only.
 
 Progress:
   While the probe waits, stderr shows the stage and the seconds spent out of

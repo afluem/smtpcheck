@@ -46,10 +46,14 @@ jobs:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
           BASE: ${{ github.event.pull_request.base.sha }}
+          TITLE: ${{ github.event.pull_request.title }}
           HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           if [ "$EVENT" = pull_request ]; then
+            just title-check "$TITLE"
             just commit-check "$BASE..$HEAD"
-          elif [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then
+          elif [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
             just commit-check "$BEFORE..$HEAD"
+          else
+            just commit-check "$HEAD~1..$HEAD"
           fi

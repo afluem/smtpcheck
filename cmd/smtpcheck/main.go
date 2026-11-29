@@ -18,6 +18,7 @@ import (
 	"os"
 	"os/signal"
 	"slices"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -63,8 +64,10 @@ Exit status:
   3    the session ran to QUIT but reported a finding listed in --fail-on
   130  interrupted
 
-With --json, stdout always holds one JSON object: the report, or
-{"error": {"code": ..., "message": ...}} for exit status 2.
+With --json, stdout holds one JSON object: the report,
+{"smtpcheck_version": ...} for --version, or
+{"error": {"code": ..., "message": ...}} for exit status 2. -h prints this
+help on stderr only.
 
 Progress:
   While the probe waits, stderr shows the stage and the seconds spent out of
@@ -86,7 +89,7 @@ func main() {
 }
 
 func run(ctx context.Context, args []string, stdout, stderr io.Writer, color, showProgress bool) int {
-	wantJSON := slices.ContainsFunc(args, func(a string) bool { return a == "-json" || a == "--json" || a == "-json=true" || a == "--json=true" })
+	wantJSON := slices.ContainsFunc(args, isJSONFlag)
 	usageErr := func(code, msg string) int {
 		if wantJSON {
 			_ = json.NewEncoder(stdout).Encode(map[string]any{"error": map[string]string{"code": code, "message": msg}})
@@ -133,6 +136,10 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, color, sh
 		args = fs.Args()[1:]
 	}
 	if *version {
+		if *asJSON {
+			_ = json.NewEncoder(stdout).Encode(map[string]string{"smtpcheck_version": smtpcheck.Version()})
+			return exitOK
+		}
 		fmt.Fprintln(stdout, "smtpcheck", smtpcheck.Version())
 		return exitOK
 	}
@@ -259,5 +266,20 @@ func runMCP(ctx context.Context, args []string, stdin io.Reader, stdout, stderr 
 		fmt.Fprintln(stderr, "smtpcheck mcp:", err)
 		return exitFailed
 	}
+	if ctx.Err() != nil {
+		return exitInterrupted
+	}
 	return exitOK
+}
+
+func isJSONFlag(arg string) bool {
+	name, value, hasValue := strings.Cut(strings.TrimPrefix(strings.TrimPrefix(arg, "-"), "-"), "=")
+	if name != "json" || !strings.HasPrefix(arg, "-") {
+		return false
+	}
+	if !hasValue {
+		return true
+	}
+	on, err := strconv.ParseBool(value)
+	return err == nil && on
 }

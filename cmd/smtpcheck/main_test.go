@@ -226,3 +226,28 @@ func TestCLIReference(t *testing.T) {
 		t.Errorf("docs/content/docs/reference/cli.md is out of date with the flags; run: just golden")
 	}
 }
+
+func TestJSONFlagSpellings(t *testing.T) {
+	for _, arg := range []string{"-json", "--json", "--json=true", "-json=1", "--json=t", "--json=TRUE"} {
+		code, out, _ := runCLI(t, arg, "smtp.example.com")
+		var v struct {
+			Error struct{ Code string } `json:"error"`
+		}
+		if code != exitUsage || json.Unmarshal([]byte(out), &v) != nil || v.Error.Code == "" {
+			t.Errorf("%s with a bad target: exit %d, stdout %q; want exit 2 and a JSON error", arg, code, out)
+		}
+	}
+	if code, out, _ := runCLI(t, "--json=false", "smtp.example.com"); code != exitUsage || out != "" {
+		t.Errorf("--json=false: exit %d, stdout %q", code, out)
+	}
+}
+
+func TestJSONVersion(t *testing.T) {
+	code, out, _ := runCLI(t, "--json", "--version")
+	var v struct {
+		Version string `json:"smtpcheck_version"`
+	}
+	if code != exitOK || json.Unmarshal([]byte(out), &v) != nil || v.Version == "" {
+		t.Errorf("--json --version: exit %d, stdout %q", code, out)
+	}
+}

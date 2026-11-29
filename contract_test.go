@@ -53,16 +53,22 @@ func (root *schemaNode) validate(path string, s *schemaNode, v any) []string {
 		}
 	}
 	if len(s.AnyOf) > 0 {
-		if v == nil {
-			return nil
-		}
-		for _, alt := range s.AnyOf {
-			if alt.Ref != "" {
-				return root.validate(path, alt, v)
+		var first []string
+		for i, alt := range s.AnyOf {
+			errs := root.validate(path, alt, v)
+			if len(errs) == 0 {
+				return nil
+			}
+			if i == 0 || alt.Ref != "" {
+				first = errs
 			}
 		}
+		return first
 	}
 	var errs []string
+	if s.Type != nil && !matchesType(s.Type, v) {
+		return []string{fmt.Sprintf("%s: %v (%T) is not of type %v", path, v, v, s.Type)}
+	}
 	if s.Const != nil && fmt.Sprint(s.Const) != fmt.Sprint(v) {
 		errs = append(errs, fmt.Sprintf("%s: %v, want const %v", path, v, s.Const))
 	}
@@ -92,6 +98,50 @@ func (root *schemaNode) validate(path string, s *schemaNode, v any) []string {
 		}
 	}
 	return errs
+}
+
+func matchesType(want, v any) bool {
+	if list, ok := want.([]any); ok {
+		return slices.ContainsFunc(list, func(w any) bool { return matchesType(w, v) })
+	}
+	switch want {
+	case "null":
+		return v == nil
+	case "boolean":
+		_, ok := v.(bool)
+		return ok
+	case "string":
+		_, ok := v.(string)
+		return ok
+	case "number":
+		_, ok := v.(float64)
+		return ok
+	case "integer":
+		f, ok := v.(float64)
+		return ok && f == float64(int64(f))
+	case "array":
+		_, ok := v.([]any)
+		return ok
+	case "object":
+		_, ok := v.(map[string]any)
+		return ok
+	}
+	return false
+}
+
+func TestSchemaValidatorRejectsWrongTypes(t *testing.T) {
+	root := loadSchema(t)
+	doc := map[string]any{
+		"schema_version": 1.0, "smtpcheck_version": 5.0, "target": true, "mode": "starttls",
+		"addresses": "nope", "remote_address": 7.0, "start": false, "duration_ms": "slow", "stages": []any{},
+		"greeting": "hi", "extensions": nil, "extensions_after_tls": nil, "tls": nil, "findings": []any{}, "failure": nil,
+	}
+	errs := root.validate("$", root, doc)
+	for _, field := range []string{"smtpcheck_version", "target", "addresses", "remote_address", "start", "duration_ms", "greeting"} {
+		if !slices.ContainsFunc(errs, func(e string) bool { return strings.HasPrefix(e, "$."+field+":") }) {
+			t.Errorf("a wrong type in %s is not reported; errors: %v", field, errs)
+		}
+	}
 }
 
 func TestReportMatchesSchema(t *testing.T) {

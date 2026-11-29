@@ -1,19 +1,19 @@
 package smtpcheck
 
 import (
-	"strconv"
-	"strings"
-
 	"context"
 	"crypto/tls"
 	"errors"
 	"fmt"
-	"github.com/ehloguild/smtpcheck/internal/reply"
 	"io"
 	"net"
 	"net/netip"
+	"strconv"
+	"strings"
 	"syscall"
 	"time"
+
+	"github.com/ehloguild/smtpcheck/internal/reply"
 )
 
 type session struct {
@@ -41,7 +41,7 @@ func (s *session) run() {
 
 	s.conn = s.raw
 	if s.hello == "" {
-		s.hello = addressLiteral(s.raw.LocalAddr())
+		s.hello, _ = addressLiteral(s.raw.LocalAddr())
 	}
 	if s.cfg.mode == TLSImplicit && !s.handshake() {
 		return
@@ -125,11 +125,22 @@ func (s *session) attemptContext(remaining int) (context.Context, context.Cancel
 	return context.WithTimeout(s.ctx, budget)
 }
 
+var probeCipherSuites = func() []uint16 {
+	var ids []uint16
+	for _, list := range [][]*tls.CipherSuite{tls.CipherSuites(), tls.InsecureCipherSuites()} {
+		for _, c := range list {
+			ids = append(ids, c.ID)
+		}
+	}
+	return ids
+}()
+
 func (s *session) handshake() bool {
 	tc := tls.Client(s.raw, &tls.Config{
 		ServerName:         s.cfg.sni,
 		InsecureSkipVerify: true,
 		MinVersion:         tls.VersionTLS10,
+		CipherSuites:       probeCipherSuites,
 	})
 	s.progress(StageTLS, s.cfg.identity)
 	start := time.Now()
@@ -165,6 +176,11 @@ func (s *session) greet() bool {
 }
 
 func (s *session) sayHello() bool {
+	if s.hello == "" {
+		s.fail(Stage{Name: StageEHLO}, fmt.Errorf("%w: the connection's local address %q is not an IP address and port; set HelloName", errNoHelloName, s.raw.LocalAddr().String()))
+		s.quit()
+		return false
+	}
 	st, rep, err := s.exchange(StageEHLO, "EHLO "+s.hello)
 	if err == nil {
 		err = expect(rep, 250)
@@ -225,6 +241,11 @@ func (s *session) startTLS() bool {
 			fmt.Sprintf("The server sent %d bytes after its STARTTLS reply and before the TLS handshake. The probe discarded them; data at this point is not protected by TLS.", n))
 	}
 	if !s.handshake() {
+		var rh tls.RecordHeaderError
+		if f := s.r.Failure; f != nil && errors.As(f.Err, &rh) {
+			s.addFinding(FindingDataAfterSTARTTLSReply, StageSTARTTLS,
+				fmt.Sprintf("The server sent %s after its STARTTLS reply where the TLS handshake should start, so the handshake failed; data at this point is not protected by TLS.", reply.Quote(string(rh.RecordHeader[:]))))
+		}
 		return false
 	}
 	s.rr = reply.NewReader(s.conn, &s.used)
@@ -333,13 +354,21 @@ func isRejection(err error) bool {
 	return errors.As(err, &re)
 }
 
-type timeoutError struct{ d time.Duration }
+type timeoutError struct {
+	d   time.Duration
+	err error
+}
 
 func (e *timeoutError) Error() string {
 	return fmt.Sprintf("no response within the %v probe timeout", e.d)
 }
 func (e *timeoutError) Timeout() bool { return true }
-func (e *timeoutError) Unwrap() error { return errProbeTimeout }
+func (e *timeoutError) Unwrap() []error {
+	if e.err == nil {
+		return []error{errProbeTimeout}
+	}
+	return []error{errProbeTimeout, e.err}
+}
 
 func (s *session) classify(stage StageName, err error) (FailureKind, error) {
 	var nerr net.Error
@@ -351,7 +380,7 @@ func (s *session) classify(stage StageName, err error) (FailureKind, error) {
 	if s.ctx.Err() != nil {
 		cause := context.Cause(s.ctx)
 		if errors.Is(cause, errProbeTimeout) {
-			return FailureTimeout, &timeoutError{s.cfg.timeout}
+			return FailureTimeout, &timeoutError{s.cfg.timeout, err}
 		}
 		return FailureCanceled, cause
 	}
@@ -378,7 +407,7 @@ func (s *session) classify(stage StageName, err error) (FailureKind, error) {
 	case errors.Is(err, io.EOF), errors.Is(err, io.ErrUnexpectedEOF), errors.Is(err, syscall.ECONNRESET),
 		errors.Is(err, syscall.EPIPE), errors.Is(err, syscall.ECONNABORTED):
 		return FailureClosed, err
-	case errors.Is(err, syscall.EMFILE), errors.Is(err, syscall.ENFILE), errors.Is(err, syscall.ENOBUFS),
+	case errors.Is(err, errNoHelloName), errors.Is(err, syscall.EMFILE), errors.Is(err, syscall.ENFILE), errors.Is(err, syscall.ENOBUFS),
 		errors.Is(err, syscall.EADDRNOTAVAIL):
 		return FailureLocal, err
 	case errors.As(err, &nerr) && nerr.Timeout():
@@ -389,16 +418,19 @@ func (s *session) classify(stage StageName, err error) (FailureKind, error) {
 	return FailureNetwork, err
 }
 
-func addressLiteral(a net.Addr) string {
+func addressLiteral(a net.Addr) (string, bool) {
+	if a == nil {
+		return "", false
+	}
 	ap, err := netip.ParseAddrPort(a.String())
 	if err != nil {
-		return "[127.0.0.1]"
+		return "", false
 	}
 	ip := ap.Addr().Unmap().WithZone("")
 	if ip.Is4() {
-		return "[" + ip.String() + "]"
+		return "[" + ip.String() + "]", true
 	}
-	return "[IPv6:" + ip.String() + "]"
+	return "[IPv6:" + ip.String() + "]", true
 }
 
 func (s *session) tlsFindings(now time.Time) {

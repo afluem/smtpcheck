@@ -17,7 +17,7 @@ const (
 	progressDelay    = 150 * time.Millisecond
 	progressInterval = 80 * time.Millisecond
 	clearLine        = "\r\x1b[2K"
-	maxSubject       = 48
+	maxSubject       = 40
 )
 
 var agentMarkers = []string{

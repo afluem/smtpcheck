@@ -42,7 +42,7 @@ report, err := p.Probe(ctx, "203.0.113.25:25")
 |---|---|---|
 | `Timeout` | 30s | Bound the whole probe, DNS to QUIT |
 | `TLS` | `TLSAuto` | Force `TLSStartTLS`, `TLSImplicit` or `TLSNone` |
-| `HelloName` | local address literal | Send a domain with EHLO |
+| `HelloName` | local address literal | Send a domain with EHLO; required when `DialContext` returns a connection without an IP local address |
 | `ServerName` | target host | Set SNI and the certificate identity when probing by IP |
 | `RootCAs` | system roots | Verify against a private CA, in pure Go |
 | `Network` | `tcp` | Restrict to `tcp4` or `tcp6` |

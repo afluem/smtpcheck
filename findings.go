@@ -237,7 +237,7 @@ func failureHint(r *Report) string {
 		return "No route to the address. If only IPv6 failed, retry over IPv4 (Network tcp4, CLI -4)."
 	case f.Stage == StageGreeting && (f.Kind == FailureTimeout || f.Kind == FailureProtocol) && r.Mode == TLSStartTLS:
 		return "The server did not send an SMTP greeting. If this port expects implicit TLS, probe it with TLS mode implicit (CLI --tls implicit)."
-	case f.Stage == StageTLS && r.Mode == TLSImplicit && f.Kind != FailureTimeout:
+	case f.Stage == StageTLS && r.Mode == TLSImplicit && (f.Kind == FailureTLS || f.Kind == FailureClosed):
 		return "The TLS handshake failed right after connecting. If this port expects plaintext SMTP with STARTTLS, probe it with TLS mode starttls (CLI --tls starttls)."
 	case f.Kind == FailureRejected && f.Stage == StageGreeting:
 		return "The server refused the session at the greeting; the reply text usually says why (often the probing address is blocked or rate limited)."

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/ehloguild/smtpcheck"
+	"github.com/ehloguild/smtpcheck/internal/smtptest"
 )
 
 func TestConnectTimeoutHintNamesPort25OnlyForPort25(t *testing.T) {
@@ -27,5 +28,25 @@ func TestConnectTimeoutHintNamesPort25OnlyForPort25(t *testing.T) {
 		if !strings.Contains(r.Failure.Hint, tc.want) || strings.Contains(r.Failure.Hint, tc.notWant) {
 			t.Errorf("%s: Hint = %q; want it to mention %q and not %q", tc.target, r.Failure.Hint, tc.want, tc.notWant)
 		}
+	}
+}
+
+func TestImplicitTLSHintOnlyForAHandshakeFailure(t *testing.T) {
+	plaintext := smtptest.NewServer(t, smtptest.Session{}.Handle)
+	r := mustProbe(t, &smtpcheck.Prober{TLS: smtpcheck.TLSImplicit, Timeout: 2 * time.Second}, plaintext.Addr)
+	wantFailure(t, r, "tls", smtpcheck.FailureTLS)
+	if !strings.Contains(r.Failure.Hint, "--tls starttls") {
+		t.Errorf("plaintext server on implicit TLS: Hint = %q", r.Failure.Hint)
+	}
+
+	release := make(chan struct{})
+	defer close(release)
+	silent := smtptest.NewServer(t, func(c *smtptest.Conn) { <-release })
+	ctx, cancel := context.WithCancel(context.Background())
+	time.AfterFunc(100*time.Millisecond, cancel)
+	r, _ = (&smtpcheck.Prober{TLS: smtpcheck.TLSImplicit}).Probe(ctx, silent.Addr)
+	wantFailure(t, r, "tls", smtpcheck.FailureCanceled)
+	if r.Failure.Hint != "" {
+		t.Errorf("canceled handshake: Hint = %q, want none", r.Failure.Hint)
 	}
 }

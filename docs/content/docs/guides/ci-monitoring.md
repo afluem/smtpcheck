@@ -29,19 +29,17 @@ status 2, so a typo cannot silently disable a check.
 
 ## GitHub Actions
 
-<!-- x-release-please-start-version -->
 ```yaml
 jobs:
   smtp:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v0.2.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: "1.27.x"
-      - run: go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@v0.2.0
+      - run: go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@v0.2.0 # x-release-please-version
       - run: smtpcheck smtp.example.com:587 --fail-on certificate_expired,starttls_not_advertised
 ```
-<!-- x-release-please-end -->
 
 Pin `actions/setup-go` by commit SHA in your own workflows. Outbound port 25
 is often blocked on hosted CI runners, so check submission ports from CI.
@@ -49,11 +47,12 @@ is often blocked on hosted CI runners, so check submission ports from CI.
 ## Cron and logs
 
 ```bash
-smtpcheck smtp.example.com:587 --json >> /var/log/smtpcheck.jsonl
+smtpcheck smtp.example.com:587 --json | jq -c . >> /var/log/smtpcheck.jsonl
 ```
 
-Each line is one complete report with `schema_version`, so log pipelines can
-parse it directly.
+`--json` prints the report indented over many lines; `jq -c .` puts each
+report on one line, so every line of the file is one complete report with
+`schema_version` that log pipelines can parse directly.
 
 ## Metrics from Go
 

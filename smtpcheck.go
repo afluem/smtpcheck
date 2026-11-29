@@ -55,6 +55,7 @@ var (
 	errProbeTimeout  = errors.New("probe timeout expired")
 	errNoCertificate = errors.New("server presented no certificate")
 	errNoAddresses   = errors.New("name resolved to no addresses")
+	errNoHelloName   = errors.New("no EHLO name")
 )
 
 // TLSMode selects how a probe uses TLS.
@@ -122,7 +123,10 @@ type Prober struct {
 	// HelloName is the domain or address literal sent with EHLO and HELO.
 	// Empty means the address literal of the local end of the connection,
 	// for example "[192.0.2.10]" or "[IPv6:2001:db8::10]", as RFC 5321
-	// section 4.1.4 allows for hosts without a meaningful name.
+	// section 4.1.4 allows for hosts without a meaningful name. When that
+	// local address is not an IP address and port, as with a proxy or a
+	// net.Pipe from DialContext, the probe sends QUIT instead of EHLO and
+	// stops with FailureLocal; set HelloName in that case.
 	HelloName string
 
 	// ServerName is the name sent as SNI and the identity the certificate

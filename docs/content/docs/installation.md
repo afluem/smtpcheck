@@ -154,7 +154,10 @@ file you downloaded:
 gh attestation verify smtpcheck_x86_64.deb --repo ehloguild/smtpcheck
 ```
 
-Homebrew and the install script run these checks for you.
+Homebrew and the install script compare each download with its SHA-256 from
+the release, which catches a corrupted or truncated file. Only
+`gh attestation verify` proves the file was built by this repository's
+release workflow.
 
 ## Pin a version
 

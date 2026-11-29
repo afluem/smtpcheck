@@ -93,8 +93,12 @@ func TestCancelDuringTLSHandshake(t *testing.T) {
 }
 
 func TestConnectionClosedOnEveryPath(t *testing.T) {
+	untilClosed := func(c *smtptest.Conn) {
+		smtptest.Session{}.Handle(c)
+		_, _ = c.ReadLine()
+	}
 	for _, mode := range []smtpcheck.TLSMode{smtpcheck.TLSStartTLS, smtpcheck.TLSNone} {
-		srv := smtptest.NewServer(t, smtptest.Session{}.Handle)
+		srv := smtptest.NewServer(t, untilClosed)
 		mustProbe(t, &smtpcheck.Prober{TLS: mode}, srv.Addr)
 		srv.WaitHandled()
 	}
@@ -361,14 +365,47 @@ func TestDialerPolicySeesResolvedAddress(t *testing.T) {
 		seen = append(seen, address)
 		return blocked
 	}}
-	r := mustProbe(t, &smtpcheck.Prober{DialContext: dialer.DialContext}, "localhost:"+port)
+	resolver := smtptest.Resolver(map[string][]netip.Addr{"mx.test.": {netip.MustParseAddr("127.0.0.1")}})
+	r := mustProbe(t, &smtpcheck.Prober{DialContext: dialer.DialContext, Resolver: resolver}, "mx.test:"+port)
 	wantFailure(t, r, "connect", smtpcheck.FailureNetwork)
 	if !errors.Is(r.Failure, blocked) || r.Greeting != nil || len(seen) == 0 {
 		t.Fatalf("Failure = %v, seen = %v", r.Failure, seen)
 	}
 	for _, a := range seen {
-		if !strings.HasSuffix(a, ":"+port) || strings.HasPrefix(a, "localhost") {
+		if a != "127.0.0.1:"+port {
 			t.Errorf("dialer saw %q, want a resolved ip:port", a)
 		}
+	}
+}
+
+func TestNoEHLOIdentityFromANonIPLocalAddress(t *testing.T) {
+	client, server := net.Pipe()
+	got := make(chan string, 1)
+	go func() {
+		defer server.Close()
+		_, _ = server.Write([]byte("220 mx\r\n"))
+		buf := make([]byte, 512)
+		n, _ := server.Read(buf)
+		got <- string(buf[:n])
+		_, _ = server.Write([]byte("221 bye\r\n"))
+	}()
+	p := &smtpcheck.Prober{TLS: smtpcheck.TLSNone, DialContext: func(context.Context, string, string) (net.Conn, error) { return client, nil }}
+	r := mustProbe(t, p, "192.0.2.1:25")
+	wantFailure(t, r, "ehlo", smtpcheck.FailureLocal)
+	if line := <-got; strings.HasPrefix(line, "EHLO") {
+		t.Errorf("sent %q with an invented identity; want QUIT and a failure asking for HelloName", line)
+	}
+	if !strings.Contains(r.Failure.Error(), "HelloName") {
+		t.Errorf("Failure = %v, want it to name HelloName", r.Failure)
+	}
+}
+
+func TestTimeoutKeepsTheUnderlyingError(t *testing.T) {
+	srv := smtptest.NewServer(t, func(c *smtptest.Conn) { _, _ = c.ReadLine() })
+	r := mustProbe(t, &smtpcheck.Prober{Timeout: 200 * time.Millisecond}, srv.Addr)
+	wantFailure(t, r, "greeting", smtpcheck.FailureTimeout)
+	var op *net.OpError
+	if !errors.As(r.Failure.Err, &op) {
+		t.Errorf("Failure.Err = %v; errors.As with *net.OpError fails for a timeout", r.Failure.Err)
 	}
 }

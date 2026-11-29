@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"slices"
@@ -58,42 +59,125 @@ type mcpServer struct {
 }
 
 // serveMCP runs an MCP server over newline-delimited JSON-RPC on in and
-// out until in ends or ctx is done. Probes run concurrently; a
+// out. When in ends it waits for the probes in flight and returns; when ctx
+// is done it cancels them and returns. Probes run concurrently; a
 // notifications/cancelled message stops the probe it names.
 func serveMCP(ctx context.Context, in io.Reader, out io.Writer) error {
-	ctx, cancel := context.WithCancel(ctx)
+	probeCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	s := &mcpServer{ctx: ctx, out: out, inflight: map[string]context.CancelFunc{}}
+	s := &mcpServer{ctx: probeCtx, out: out, inflight: map[string]context.CancelFunc{}}
 	defer s.wg.Wait()
 
-	sc := bufio.NewScanner(in)
-	sc.Buffer(make([]byte, 64<<10), mcpMaxMessage)
-	for sc.Scan() {
-		line := sc.Bytes()
-		if len(line) == 0 {
-			continue
+	lines := make(chan []byte)
+	done := make(chan struct{})
+	defer close(done)
+	readErr := make(chan error, 1)
+	go func() { readErr <- readMessages(in, lines, done) }()
+	for {
+		select {
+		case <-ctx.Done():
+			cancel()
+			return nil
+		case line, ok := <-lines:
+			if !ok {
+				return <-readErr
+			}
+			s.dispatch(line)
 		}
-		var msg rpcMessage
-		if err := json.Unmarshal(line, &msg); err != nil {
-			s.reply(json.RawMessage("null"), nil, &rpcError{rpcParseError, "parse error: " + err.Error()})
-			continue
-		}
-		s.handle(msg)
 	}
-	cancel()
-	return sc.Err()
+}
+
+// readMessages sends each non-empty line of in to lines, and nil for a line
+// longer than mcpMaxMessage, which it skips.
+func readMessages(in io.Reader, lines chan<- []byte, done <-chan struct{}) error {
+	defer close(lines)
+	r := bufio.NewReaderSize(in, 64<<10)
+	var buf []byte
+	tooLong := false
+	for {
+		chunk, err := r.ReadSlice('\n')
+		if !tooLong && len(buf)+len(chunk) > mcpMaxMessage {
+			tooLong, buf = true, buf[:0]
+		}
+		if !tooLong {
+			buf = append(buf, chunk...)
+		}
+		if errors.Is(err, bufio.ErrBufferFull) {
+			continue
+		}
+		var line []byte
+		send := tooLong
+		if !tooLong {
+			if t := bytes.TrimSpace(buf); len(t) > 0 {
+				line, send = append([]byte(nil), t...), true
+			}
+		}
+		buf, tooLong = buf[:0], false
+		if send {
+			select {
+			case lines <- line:
+			case <-done:
+				return nil
+			}
+		}
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+	}
+}
+
+func (s *mcpServer) dispatch(line []byte) {
+	null := json.RawMessage("null")
+	if line == nil {
+		s.reply(null, nil, &rpcError{rpcInvalidRequest, fmt.Sprintf("message longer than %d bytes", mcpMaxMessage)})
+		return
+	}
+	var msg rpcMessage
+	if err := json.Unmarshal(line, &msg); err != nil {
+		if !json.Valid(line) {
+			s.reply(null, nil, &rpcError{rpcParseError, "parse error: " + err.Error()})
+			return
+		}
+		var idOnly struct {
+			ID json.RawMessage `json:"id"`
+		}
+		id := null
+		if json.Unmarshal(line, &idOnly) == nil && validID(idOnly.ID) {
+			id = idOnly.ID
+		}
+		s.reply(id, nil, &rpcError{rpcInvalidRequest, "invalid request: a message is one JSON-RPC object; batches are not supported"})
+		return
+	}
+	s.handle(msg)
+}
+
+func validID(id json.RawMessage) bool {
+	if len(id) == 0 {
+		return false
+	}
+	c := id[0]
+	return c == '"' || c == '-' || (c >= '0' && c <= '9')
 }
 
 func (s *mcpServer) handle(msg rpcMessage) {
-	isRequest := len(msg.ID) > 0 && string(msg.ID) != "null"
+	hasID := len(msg.ID) > 0 && string(msg.ID) != "null"
 	switch {
-	case msg.Method == "":
+	case !hasID:
+		if msg.Method != "" && msg.JSONRPC == "2.0" {
+			s.notification(msg)
+		}
 		return
-	case !isRequest:
-		s.notification(msg)
+	case !validID(msg.ID):
+		s.reply(json.RawMessage("null"), nil, &rpcError{rpcInvalidRequest, "id must be a string or a number"})
 		return
 	case msg.JSONRPC != "2.0":
 		s.reply(msg.ID, nil, &rpcError{rpcInvalidRequest, `jsonrpc must be "2.0"`})
+		return
+	case msg.Method == "":
+		s.reply(msg.ID, nil, &rpcError{rpcInvalidRequest, "method is required"})
 		return
 	}
 	switch msg.Method {
@@ -169,6 +253,12 @@ func (s *mcpServer) toolsCall(msg rpcMessage) {
 		ctx, cancel := context.WithCancel(s.ctx)
 		key := string(msg.ID)
 		s.mu.Lock()
+		if _, busy := s.inflight[key]; busy {
+			s.mu.Unlock()
+			cancel()
+			s.reply(msg.ID, nil, &rpcError{rpcInvalidRequest, "request id " + key + " is already in use by a probe in flight"})
+			return
+		}
 		s.inflight[key] = cancel
 		s.mu.Unlock()
 		s.wg.Go(func() {
@@ -225,7 +315,7 @@ func mcpTools() []any {
 						"type":        "integer",
 						"minimum":     1,
 						"maximum":     mcpMaxTimeout,
-						"description": "Overall limit for the probe, from DNS to QUIT. Default 30.",
+						"description": "Overall limit for the probe in seconds, from DNS to QUIT. Default 30.",
 					},
 					"server_name": map[string]any{
 						"type":        "string",
@@ -305,7 +395,7 @@ func probeTool(ctx context.Context, raw json.RawMessage) (result map[string]any,
 	var in struct {
 		Target         string `json:"target"`
 		TLS            string `json:"tls"`
-		TimeoutSeconds int    `json:"timeout_seconds"`
+		TimeoutSeconds *int   `json:"timeout_seconds"`
 		ServerName     string `json:"server_name"`
 		Network        string `json:"network"`
 	}
@@ -321,18 +411,20 @@ func probeTool(ctx context.Context, raw json.RawMessage) (result map[string]any,
 			return toolError("%v", err), false
 		}
 	}
-	if in.TimeoutSeconds < 0 || in.TimeoutSeconds > mcpMaxTimeout {
-		return toolError("timeout_seconds must be between 1 and %d", mcpMaxTimeout), false
+	if t := in.TimeoutSeconds; t != nil {
+		if *t < 1 || *t > mcpMaxTimeout {
+			return toolError("timeout_seconds must be between 1 and %d", mcpMaxTimeout), false
+		}
+		p.Timeout = time.Duration(*t) * time.Second
 	}
-	p.Timeout = time.Duration(in.TimeoutSeconds) * time.Second
 	p.ServerName = in.ServerName
 	p.Network = in.Network
 	report, err := p.Probe(ctx, in.Target)
-	if ctx.Err() != nil {
-		return nil, true
-	}
 	if report == nil {
 		return toolError("%v", err), false
+	}
+	if ctx.Err() != nil {
+		return nil, true
 	}
 	return toolResult(report, false), false
 }

@@ -80,7 +80,9 @@ the new formula; merging that pull request publishes the version to
 
 Since commit titles choose the version, CI rejects a title outside
 `<type>(<scope>): <summary>` with a lowercase summary of at most 80
-characters; `just commit-check <range>` runs the same check locally.
+characters, in every commit and in the pull request title, which squash
+merge makes the commit on `main`. `just commit-check <range>` and
+`just title-check "<title>"` run the same checks locally.
 
 To try the build locally: `goreleaser release --snapshot --clean --skip=sbom`
 (GoReleaser v2.20.3).

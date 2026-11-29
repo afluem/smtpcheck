@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/ehloguild/smtpcheck"
 	"github.com/ehloguild/smtpcheck/internal/smtptest"
@@ -52,7 +53,7 @@ func TestStageLabel(t *testing.T) {
 		{smtpcheck.StageTLS, "smtp.example.com", "TLS handshake with smtp.example.com"},
 		{smtpcheck.StageGreeting, "", "Waiting for the server greeting"},
 		{smtpcheck.StageEHLOTLS, "EHLO [192.0.2.10]", "Sending EHLO over TLS"},
-		{smtpcheck.StageResolve, strings.Repeat("a", 60) + ".example.com", "Resolving " + strings.Repeat("a", 45) + "..."},
+		{smtpcheck.StageResolve, strings.Repeat("a", 60) + ".example.com", "Resolving " + strings.Repeat("a", maxSubject-3) + "..."},
 	} {
 		if got := stageLabel(tc.stage, tc.subject); got != tc.want {
 			t.Errorf("stageLabel(%s, %q) = %q, want %q", tc.stage, tc.subject, got, tc.want)
@@ -90,5 +91,12 @@ func TestNoProgressForFastProbe(t *testing.T) {
 	}
 	if errOut.Len() != 0 {
 		t.Errorf("stderr = %q; a probe under %v draws nothing", errOut.String(), progressDelay)
+	}
+}
+
+func TestProgressLineFitsEightyColumns(t *testing.T) {
+	p := &progress{timeout: 2 * time.Minute, label: stageLabel(smtpcheck.StageTLS, strings.Repeat("a", 200))}
+	if n := utf8.RuneCountInString(p.line(0, 119*time.Second)); n >= 80 {
+		t.Errorf("progress line is %d columns; a wrapped line cannot be erased with one clear", n)
 	}
 }

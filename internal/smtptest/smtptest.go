@@ -262,9 +262,10 @@ func (s Session) Handle(c *Conn) {
 
 // CA is a throwaway certificate authority.
 type CA struct {
-	Cert *x509.Certificate
-	Pool *x509.CertPool
-	key  *ecdsa.PrivateKey
+	Cert  *x509.Certificate
+	Pool  *x509.CertPool
+	key   *ecdsa.PrivateKey
+	chain [][]byte
 }
 
 // NewCA creates a CA valid from one day ago for ten years.
@@ -290,6 +291,28 @@ func NewCA(t testing.TB) *CA {
 	return &CA{Cert: cert, Pool: pool, key: key}
 }
 
+// Intermediate creates a CA signed by ca. Certificates it issues carry it as
+// the second certificate of their chain, and its Pool holds only the root.
+func (ca *CA) Intermediate(t testing.TB) *CA {
+	t.Helper()
+	key := newKey(t)
+	tpl := &x509.Certificate{
+		SerialNumber:          big.NewInt(2),
+		Subject:               pkix.Name{CommonName: "smtptest intermediate"},
+		NotBefore:             time.Now().Add(-24 * time.Hour),
+		NotAfter:              time.Now().Add(5 * 365 * 24 * time.Hour),
+		IsCA:                  true,
+		BasicConstraintsValid: true,
+		KeyUsage:              x509.KeyUsageCertSign,
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tpl, ca.Cert, &key.PublicKey, ca.key)
+	if err != nil {
+		t.Fatalf("smtptest: create intermediate: %v", err)
+	}
+	cert, _ := x509.ParseCertificate(der)
+	return &CA{Cert: cert, Pool: ca.Pool, key: key, chain: append([][]byte{der}, ca.chain...)}
+}
+
 // Leaf describes a server certificate to issue. Zero times mean valid from one
 // hour ago for 30 days.
 type Leaf struct {
@@ -302,7 +325,9 @@ type Leaf struct {
 // Issue creates a server certificate signed by the CA.
 func (ca *CA) Issue(t testing.TB, l Leaf) tls.Certificate {
 	t.Helper()
-	return issue(t, l, ca.Cert, ca.key)
+	c := issue(t, l, ca.Cert, ca.key)
+	c.Certificate = append(c.Certificate, ca.chain...)
+	return c
 }
 
 // SelfSigned creates a self-signed server certificate.

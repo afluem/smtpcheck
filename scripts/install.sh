@@ -23,6 +23,9 @@ case "$version" in v*) ;; *) version="v$version" ;; esac
 os=$(uname -s | tr '[:upper:]' '[:lower:]')
 case "$os" in linux|darwin|freebsd) ;; *) fail "unsupported OS $os; download a release from https://github.com/$repo/releases" ;; esac
 arch=$(uname -m)
+if [ "$os" = darwin ] && [ "$arch" = x86_64 ] && [ "$(sysctl -in sysctl.proc_translated 2>/dev/null)" = 1 ]; then
+  arch=arm64
+fi
 case "$arch" in
   x86_64|amd64) arch=amd64 ;;
   arm64|aarch64) arch=arm64 ;;

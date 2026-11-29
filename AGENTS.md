@@ -52,7 +52,8 @@ want the [agents guide](https://ehloguild.github.io/smtpcheck/docs/guides/ai-age
 
 - Commit titles are Conventional Commits (`<type>(<scope>): <summary>`,
   lowercase summary, at most 80 characters) and choose the next release
-  version through release-please; CI runs `just commit-check`. A breaking
+  version through release-please; CI runs `just commit-check` on the commits
+  and `just title-check` on the pull request title. A breaking
   change carries `!` and a `BREAKING CHANGE:` footer with how to migrate.
   Never edit `CHANGELOG.md`, `.release-please-manifest.json` or the version
   in `.claude-plugin/plugin.json` by hand.
