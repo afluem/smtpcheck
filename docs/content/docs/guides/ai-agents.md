@@ -67,8 +67,38 @@ npx skills add ehloguild/smtpcheck
 ```text
 /plugin install smtpcheck --marketplace ehloguild/smtpcheck
 ```
+
+This installs the skill and the MCP server. Claude Code before 2.1.275 takes
+two steps:
+
+```text
+/plugin marketplace add ehloguild/smtpcheck
+/plugin install smtpcheck@ehloguild
+```
+
+Update with `claude plugin update smtpcheck@ehloguild`; the plugin version
+follows smtpcheck releases.
 {{< /tab >}}
 {{< /tabs >}}
+
+### For a whole team
+
+Commit this to `.claude/settings.json` in your repository. Claude Code offers
+the marketplace when someone trusts the folder, and each person installs once
+with `claude plugin install smtpcheck@ehloguild --scope project`:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "ehloguild": {
+      "source": { "source": "github", "repo": "ehloguild/smtpcheck" }
+    }
+  },
+  "enabledPlugins": {
+    "smtpcheck@ehloguild": true
+  }
+}
+```
 
 The skill source is
 [`skills/smtpcheck/SKILL.md`](https://github.com/ehloguild/smtpcheck/blob/main/skills/smtpcheck/SKILL.md).
