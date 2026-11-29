@@ -5,7 +5,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"slices"
@@ -296,6 +295,12 @@ func toolError(format string, args ...any) map[string]any {
 	}
 }
 
+func decodeArgs(raw json.RawMessage, v any) error {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	return dec.Decode(v)
+}
+
 func probeTool(ctx context.Context, raw json.RawMessage) (result map[string]any, canceled bool) {
 	var in struct {
 		Target         string `json:"target"`
@@ -304,9 +309,7 @@ func probeTool(ctx context.Context, raw json.RawMessage) (result map[string]any,
 		ServerName     string `json:"server_name"`
 		Network        string `json:"network"`
 	}
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&in); err != nil {
+	if err := decodeArgs(raw, &in); err != nil {
 		return toolError("invalid arguments: %v", err), false
 	}
 	if in.Target == "" {
@@ -325,11 +328,11 @@ func probeTool(ctx context.Context, raw json.RawMessage) (result map[string]any,
 	p.ServerName = in.ServerName
 	p.Network = in.Network
 	report, err := p.Probe(ctx, in.Target)
+	if ctx.Err() != nil {
+		return nil, true
+	}
 	if report == nil {
 		return toolError("%v", err), false
-	}
-	if err != nil && errors.Is(err, context.Canceled) && ctx.Err() != nil {
-		return nil, true
 	}
 	return toolResult(report, false), false
 }
@@ -338,9 +341,7 @@ func explainCode(raw json.RawMessage) map[string]any {
 	var in struct {
 		Code string `json:"code"`
 	}
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&in); err != nil || in.Code == "" {
+	if err := decodeArgs(raw, &in); err != nil || in.Code == "" {
 		return toolError("code is required, for example certificate_expired or timeout")
 	}
 	if title, meaning, check, ok := smtpcheck.FindingCode(in.Code).Explain(); ok {

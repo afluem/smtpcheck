@@ -303,3 +303,24 @@ func TestCatalogCoversEveryCode(t *testing.T) {
 		t.Errorf("failureDocs has %d kinds, want 12", len(failureDocs))
 	}
 }
+
+func TestExplainMatchesCatalog(t *testing.T) {
+	for _, d := range findingDocs {
+		title, meaning, check, ok := d.code.Explain()
+		if !ok || title != d.title || meaning != d.meaning || check != d.check {
+			t.Errorf("%s.Explain() = %q, %q, %q, %v", d.code, title, meaning, check, ok)
+		}
+	}
+	for _, d := range failureDocs {
+		meaning, check, ok := d.kind.Explain()
+		if !ok || meaning != d.meaning || check != d.check {
+			t.Errorf("%s.Explain() = %q, %q, %v", d.kind, meaning, check, ok)
+		}
+	}
+	if _, _, _, ok := FindingCode("made_up").Explain(); ok {
+		t.Error("an unknown finding code explains")
+	}
+	if _, _, ok := FailureKind("made_up").Explain(); ok {
+		t.Error("an unknown failure kind explains")
+	}
+}

@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -72,15 +73,13 @@ func (s *mcpSession) call(id int, method, params string) map[string]any {
 	if params == "" {
 		params = "{}"
 	}
-	s.send(`{"jsonrpc":"2.0","id":` + itoa(id) + `,"method":"` + method + `","params":` + params + `}`)
+	s.send(`{"jsonrpc":"2.0","id":` + strconv.Itoa(id) + `,"method":"` + method + `","params":` + params + `}`)
 	m := s.recv()
 	if got := m["id"]; got != float64(id) {
 		s.t.Fatalf("response id = %v, want %d: %v", got, id, m)
 	}
 	return m
 }
-
-func itoa(n int) string { b, _ := json.Marshal(n); return string(b) }
 
 func result(t *testing.T, m map[string]any) map[string]any {
 	t.Helper()
@@ -156,6 +155,8 @@ func TestMCPProbeInvalidArguments(t *testing.T) {
 		`{"target":"smtp.example.com:587","tls":"sometimes"}`,
 		`{"target":"smtp.example.com:587","timeout_seconds":500}`,
 		`{"target":"smtp.example.com:587","extra":true}`,
+		`{"target":"smtp.example.com:587","network":"udp"}`,
+		`{"target":"smtp.example.com:587","timeout_seconds":-1}`,
 		`{}`,
 	} {
 		r := result(t, s.call(i+1, "tools/call", `{"name":"probe","arguments":`+args+`}`))
@@ -230,5 +231,24 @@ func TestRunMCPRejectsArguments(t *testing.T) {
 	var errOut bytes.Buffer
 	if code := runMCP(context.Background(), []string{"--json"}, strings.NewReader(""), io.Discard, &errOut); code != exitUsage {
 		t.Errorf("exit %d, want %d", code, exitUsage)
+	}
+}
+
+func TestRunMCPServesUntilEOF(t *testing.T) {
+	var out, errOut bytes.Buffer
+	in := strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"ping"}` + "\n")
+	if code := runMCP(context.Background(), nil, in, &out, &errOut); code != exitOK {
+		t.Fatalf("exit %d, want %d; stderr %q", code, exitOK, errOut.String())
+	}
+	if !strings.Contains(out.String(), `"id":1`) {
+		t.Errorf("stdout = %q", out.String())
+	}
+}
+
+func TestMCPRejectsNonV2Request(t *testing.T) {
+	s := startMCP(t)
+	s.send(`{"jsonrpc":"1.0","id":1,"method":"ping"}`)
+	if c := errorCode(t, s.recv()); c != rpcInvalidRequest {
+		t.Errorf("code = %v, want %d", c, rpcInvalidRequest)
 	}
 }
