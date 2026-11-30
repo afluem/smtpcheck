@@ -81,6 +81,7 @@ const (
 
 var tlsModeNames = [...]string{"auto", "starttls", "implicit", "none"}
 
+// String returns the mode's name: "auto", "starttls", "implicit" or "none".
 func (m TLSMode) String() string {
 	if m >= 0 && int(m) < len(tlsModeNames) {
 		return tlsModeNames[m]
@@ -121,9 +122,12 @@ type Prober struct {
 	TLS TLSMode
 
 	// HelloName is the domain or address literal sent with EHLO and HELO.
-	// Empty means the address literal of the local end of the connection,
-	// for example "[192.0.2.10]" or "[IPv6:2001:db8::10]", as RFC 5321
-	// section 4.1.4 allows for hosts without a meaningful name. When that
+	// A domain is letters, digits and hyphens. Empty means the address
+	// literal of the local end of the connection, for example
+	// "[192.0.2.10]" or "[IPv6:2001:db8::10]", as RFC 5321 section 4.1.4
+	// allows with EHLO for hosts without a meaningful name; HELO, sent only
+	// after a 5xx EHLO reply, carries it too, although the HELO grammar
+	// allows only a domain. When that
 	// local address is not an IP address and port, as with a proxy or a
 	// net.Pipe from DialContext, the probe sends QUIT instead of EHLO and
 	// stops with FailureLocal; set HelloName in that case.
@@ -252,6 +256,9 @@ func parseTarget(s string) (target, error) {
 	}
 	t := target{host: host, port: uint16(port)}
 	if a, err := netip.ParseAddr(host); err == nil {
+		if !validZone(a.Zone()) {
+			return target{}, fmt.Errorf("%w: the IPv6 zone in %q may hold only letters, digits, '.', '_' and '-'", ErrInvalidTarget, host)
+		}
 		t.addr = a.Unmap()
 		return t, nil
 	}
@@ -261,7 +268,9 @@ func parseTarget(s string) (target, error) {
 	return t, nil
 }
 
-func validHostname(h string) bool {
+func validHostname(h string) bool { return validLabels(h, true) }
+
+func validLabels(h string, underscore bool) bool {
 	h = strings.TrimSuffix(h, ".")
 	if h == "" || len(h) > 253 {
 		return false
@@ -272,7 +281,7 @@ func validHostname(h string) bool {
 		}
 		for i := 0; i < len(label); i++ {
 			c := label[i]
-			if !('a' <= c && c <= 'z' || 'A' <= c && c <= 'Z' || '0' <= c && c <= '9' || c == '-' || c == '_') {
+			if !('a' <= c && c <= 'z' || 'A' <= c && c <= 'Z' || '0' <= c && c <= '9' || c == '-' || c == '_' && underscore) {
 				return false
 			}
 		}
@@ -280,9 +289,22 @@ func validHostname(h string) bool {
 	return true
 }
 
+func validZone(z string) bool {
+	if len(z) > 64 {
+		return false
+	}
+	for i := 0; i < len(z); i++ {
+		c := z[i]
+		if !('a' <= c && c <= 'z' || 'A' <= c && c <= 'Z' || '0' <= c && c <= '9' || c == '.' || c == '_' || c == '-') {
+			return false
+		}
+	}
+	return true
+}
+
 func validHelloName(h string) bool {
 	if !strings.HasPrefix(h, "[") {
-		return validHostname(h)
+		return validLabels(h, false)
 	}
 	if !strings.HasSuffix(h, "]") {
 		return false

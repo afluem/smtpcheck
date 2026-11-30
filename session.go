@@ -32,14 +32,14 @@ func (s *session) run() {
 	if !s.resolve() || !s.connect() {
 		return
 	}
-	defer s.raw.Close()
+	s.conn = s.raw
+	defer func() { _ = s.conn.Close() }()
 	if dl, ok := s.ctx.Deadline(); ok {
 		_ = s.raw.SetDeadline(dl)
 	}
 	stop := context.AfterFunc(s.ctx, func() { _ = s.raw.SetDeadline(time.Unix(1, 0)) })
 	defer stop()
 
-	s.conn = s.raw
 	if s.hello == "" {
 		s.hello, _ = addressLiteral(s.raw.LocalAddr())
 	}
@@ -238,7 +238,7 @@ func (s *session) startTLS() bool {
 	s.record(st)
 	if n := s.rr.Buffered(); n > 0 {
 		s.addFinding(FindingDataAfterSTARTTLSReply, StageSTARTTLS,
-			fmt.Sprintf("The server sent %d bytes after its STARTTLS reply and before the TLS handshake. The probe discarded them; data at this point is not protected by TLS.", n))
+			fmt.Sprintf("The server sent at least %d bytes after its STARTTLS reply and before the TLS handshake. The probe discarded them; data at this point is not protected by TLS.", n))
 	}
 	if !s.handshake() {
 		var rh tls.RecordHeaderError
@@ -261,12 +261,16 @@ func (s *session) startTLS() bool {
 	s.record(st)
 	s.r.ExtensionsAfterTLS = parseExtensions(rep)
 	s.compareExtensions()
+	if s.r.ExtensionsAfterTLS.Has("STARTTLS") {
+		s.addFinding(FindingSTARTTLSAdvertisedAfterTLS, StageEHLOTLS,
+			"The EHLO reply over TLS advertised STARTTLS again; RFC 3207 section 4.2 says a server must not return it after the TLS handshake.")
+	}
 	return true
 }
 
 func (s *session) quit() {
 	st, rep, err := s.exchange(StageQUIT, "QUIT")
-	if err == nil {
+	if err == nil && rep.Code/100 != 2 {
 		err = expect(rep, 221)
 	}
 	if err != nil {
@@ -305,6 +309,9 @@ func (s *session) exchange(name StageName, cmd string) (Stage, Reply, error) {
 	}
 	if notes.BareLF {
 		s.addFinding(FindingBareLFLineEnding, name, "A reply line ended with LF instead of CRLF (RFC 5321 section 2.3.8).")
+	}
+	if notes.BareCR {
+		s.addFinding(FindingBareCRInReply, name, "A reply line contained a CR that is not part of CRLF (RFC 5321 section 2.3.8).")
 	}
 	return st, rep, err
 }
@@ -381,6 +388,9 @@ func (s *session) classify(stage StageName, err error) (FailureKind, error) {
 		cause := context.Cause(s.ctx)
 		if errors.Is(cause, errProbeTimeout) {
 			return FailureTimeout, &timeoutError{s.cfg.timeout, err}
+		}
+		if ctxErr := s.ctx.Err(); !errors.Is(cause, ctxErr) {
+			cause = fmt.Errorf("%w: %w", ctxErr, cause)
 		}
 		return FailureCanceled, cause
 	}

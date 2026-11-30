@@ -8,14 +8,16 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
 	"github.com/ehloguild/smtpcheck"
 )
 
-var mcpProtocolVersions = []string{"2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"}
+var mcpProtocolVersions = []string{"2025-11-25", "2025-06-18", "2024-11-05"}
 
 const (
 	rpcParseError     = -32700
@@ -24,6 +26,7 @@ const (
 	rpcInvalidParams  = -32602
 	mcpMaxMessage     = 4 << 20
 	mcpMaxTimeout     = 120
+	mcpMaxProbes      = 4
 )
 
 const mcpInstructions = `smtpcheck inspects one SMTP server without sending mail. Call probe with a host:port target. In the result, read failure (stage, kind, hint) first, then tls.authenticated, then findings[].code; explain_code describes any code. Outbound port 25 is often blocked from laptops, CI runners and cloud networks, so a connect timeout on port 25 does not mean the server is down; probe submission ports (587, 465) to test from here.`
@@ -55,17 +58,20 @@ type mcpServer struct {
 
 	mu       sync.Mutex
 	inflight map[string]context.CancelFunc
+	targets  map[string]bool
 	wg       sync.WaitGroup
 }
 
 // serveMCP runs an MCP server over newline-delimited JSON-RPC on in and
 // out. When in ends it waits for the probes in flight and returns; when ctx
-// is done it cancels them and returns. Probes run concurrently; a
-// notifications/cancelled message stops the probe it names.
+// is done it cancels them and returns. Up to mcpMaxProbes probes run
+// concurrently, at most one per target, as the MCP specification asks
+// servers to rate limit tool calls; a call over either limit returns a
+// tool error. A notifications/cancelled message stops the probe it names.
 func serveMCP(ctx context.Context, in io.Reader, out io.Writer) error {
 	probeCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	s := &mcpServer{ctx: probeCtx, out: out, inflight: map[string]context.CancelFunc{}}
+	s := &mcpServer{ctx: probeCtx, out: out, inflight: map[string]context.CancelFunc{}, targets: map[string]bool{}}
 	defer s.wg.Wait()
 
 	lines := make(chan []byte)
@@ -163,8 +169,11 @@ func validID(id json.RawMessage) bool {
 }
 
 func (s *mcpServer) handle(msg rpcMessage) {
-	hasID := len(msg.ID) > 0 && string(msg.ID) != "null"
+	hasID := len(msg.ID) > 0
 	switch {
+	case string(msg.ID) == "null":
+		s.reply(json.RawMessage("null"), nil, &rpcError{rpcInvalidRequest, "id must be a string or a number, not null"})
+		return
 	case !hasID:
 		if msg.Method != "" && msg.JSONRPC == "2.0" {
 			s.notification(msg)
@@ -228,7 +237,7 @@ func (s *mcpServer) initialize(params json.RawMessage) any {
 			"name":       "smtpcheck",
 			"title":      "smtpcheck",
 			"version":    smtpcheck.Version(),
-			"websiteUrl": "https://ehloguild.github.io/smtpcheck/",
+			"websiteUrl": "https://afluem.github.io/smtpcheck/",
 		},
 		"instructions": mcpInstructions,
 	}
@@ -250,6 +259,11 @@ func (s *mcpServer) toolsCall(msg rpcMessage) {
 	case "explain_code":
 		s.reply(msg.ID, explainCode(p.Arguments), nil)
 	case "probe":
+		var t struct {
+			Target string `json:"target"`
+		}
+		_ = json.Unmarshal(p.Arguments, &t)
+		target := strings.ToLower(t.Target)
 		ctx, cancel := context.WithCancel(s.ctx)
 		key := string(msg.ID)
 		s.mu.Lock()
@@ -259,12 +273,30 @@ func (s *mcpServer) toolsCall(msg rpcMessage) {
 			s.reply(msg.ID, nil, &rpcError{rpcInvalidRequest, "request id " + key + " is already in use by a probe in flight"})
 			return
 		}
+		if len(s.inflight) >= mcpMaxProbes {
+			s.mu.Unlock()
+			cancel()
+			s.reply(msg.ID, toolError("%d probes are already in flight; wait for one to finish", mcpMaxProbes), nil)
+			return
+		}
+		if target != "" && s.targets[target] {
+			s.mu.Unlock()
+			cancel()
+			s.reply(msg.ID, toolError("a probe of %s is already in flight; wait for it to finish", t.Target), nil)
+			return
+		}
 		s.inflight[key] = cancel
+		if target != "" {
+			s.targets[target] = true
+		}
 		s.mu.Unlock()
 		s.wg.Go(func() {
 			defer func() {
 				s.mu.Lock()
 				delete(s.inflight, key)
+				if target != "" {
+					delete(s.targets, target)
+				}
 				s.mu.Unlock()
 				cancel()
 			}()
@@ -393,11 +425,11 @@ func decodeArgs(raw json.RawMessage, v any) error {
 
 func probeTool(ctx context.Context, raw json.RawMessage) (result map[string]any, canceled bool) {
 	var in struct {
-		Target         string `json:"target"`
-		TLS            string `json:"tls"`
-		TimeoutSeconds *int   `json:"timeout_seconds"`
-		ServerName     string `json:"server_name"`
-		Network        string `json:"network"`
+		Target         string   `json:"target"`
+		TLS            string   `json:"tls"`
+		TimeoutSeconds *float64 `json:"timeout_seconds"`
+		ServerName     string   `json:"server_name"`
+		Network        string   `json:"network"`
 	}
 	if err := decodeArgs(raw, &in); err != nil {
 		return toolError("invalid arguments: %v", err), false
@@ -412,8 +444,8 @@ func probeTool(ctx context.Context, raw json.RawMessage) (result map[string]any,
 		}
 	}
 	if t := in.TimeoutSeconds; t != nil {
-		if *t < 1 || *t > mcpMaxTimeout {
-			return toolError("timeout_seconds must be between 1 and %d", mcpMaxTimeout), false
+		if *t != math.Trunc(*t) || *t < 1 || *t > mcpMaxTimeout {
+			return toolError("timeout_seconds must be a whole number from 1 to %d", mcpMaxTimeout), false
 		}
 		p.Timeout = time.Duration(*t) * time.Second
 	}
@@ -448,5 +480,5 @@ func explainCode(raw json.RawMessage) map[string]any {
 			"doc_url": smtpcheck.FailureKind(in.Code).DocURL(),
 		}, false)
 	}
-	return toolError("unknown code %q; every finding code and failure kind is listed at https://ehloguild.github.io/smtpcheck/docs/reference/", in.Code)
+	return toolError("unknown code %q; every finding code and failure kind is listed at https://afluem.github.io/smtpcheck/docs/reference/", in.Code)
 }

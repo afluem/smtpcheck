@@ -24,6 +24,7 @@ type schemaNode struct {
 	Ref        string                 `json:"$ref"`
 	Type       any                    `json:"type"`
 	Enum       []any                  `json:"enum"`
+	Examples   []any                  `json:"examples"`
 	Const      any                    `json:"const"`
 	Required   []string               `json:"required"`
 	Properties map[string]*schemaNode `json:"properties"`
@@ -184,8 +185,12 @@ func TestReportMatchesSchema(t *testing.T) {
 func TestSchemaEnumsMatchCode(t *testing.T) {
 	root := loadSchema(t)
 	enum := func(def, prop string) []string {
+		node := root.Defs[def].Properties[prop]
+		if len(node.Enum) > 0 {
+			t.Errorf("schema %s.%s is an enum; it must stay an open string so that new codes do not break validation", def, prop)
+		}
 		var out []string
-		for _, v := range root.Defs[def].Properties[prop].Enum {
+		for _, v := range node.Examples {
 			out = append(out, v.(string))
 		}
 		return out
@@ -291,8 +296,12 @@ func renderSite(names map[string]string) map[string][]byte {
 		var b bytes.Buffer
 		frontMatter(&b, string(d.kind), string(d.kind), d.meaning, i+1)
 		fmt.Fprintf(&b, "## What it means\n\n%s\n\n## What to check\n\n%s\n\n", d.meaning, d.check)
+		cli := "smtpcheck smtp.example.com:587; echo \"exit $?\"   # 1 when the session stopped early"
+		if d.kind == FailureCanceled {
+			cli = "smtpcheck smtp.example.com:587; echo \"exit $?\"   # 130 when interrupted with Ctrl-C or SIGINT"
+		}
 		detectTabs(&b,
-			"smtpcheck smtp.example.com:587; echo \"exit $?\"   # 1 when the session stopped early",
+			cli,
 			fmt.Sprintf("if f := report.Failure; f != nil && f.Kind == smtpcheck.%s {\n\tfmt.Println(f.Stage, f.Err, f.Hint)\n}", names[string(d.kind)]),
 			fmt.Sprintf("smtpcheck smtp.example.com:587 --json | jq '.failure | select(.kind == \"%s\")'", d.kind))
 		files[siteRef+"failures/"+string(d.kind)+".md"] = b.Bytes()

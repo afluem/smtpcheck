@@ -368,7 +368,9 @@
       ],
       "properties": {
         "code": {
-          "enum": [
+          "type": "string",
+          "description": "A finding code from the catalog in findings.go. New codes can be added without a new schema_version; ignore a code you do not know. The examples list the codes of this version.",
+          "examples": [
             "starttls_not_advertised",
             "starttls_rejected",
             "data_after_starttls_reply",
@@ -380,7 +382,9 @@
             "tls_version_deprecated",
             "helo_fallback_used",
             "reply_line_too_long",
-            "bare_lf_line_ending"
+            "bare_lf_line_ending",
+            "bare_cr_in_reply",
+            "starttls_advertised_after_tls"
           ]
         },
         "stage": {
@@ -429,7 +433,9 @@
           ]
         },
         "kind": {
-          "enum": [
+          "type": "string",
+          "description": "A failure kind from the catalog in findings.go. New kinds can be added without a new schema_version; treat a kind you do not know as a failure. The examples list the kinds of this version.",
+          "examples": [
             "dns",
             "refused",
             "unreachable",

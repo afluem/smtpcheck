@@ -326,3 +326,78 @@ func TestMCPRejectsReusedProbeID(t *testing.T) {
 		t.Errorf("reused id: code %v", c)
 	}
 }
+
+func toolErrorText(t *testing.T, m map[string]any) string {
+	t.Helper()
+	r := result(t, m)
+	if r["isError"] != true {
+		t.Fatalf("not a tool error: %v", r)
+	}
+	content, _ := r["content"].([]any)
+	if len(content) == 0 {
+		t.Fatalf("tool error without content: %v", r)
+	}
+	text, _ := content[0].(map[string]any)["text"].(string)
+	return text
+}
+
+func TestMCPCapsProbesInFlight(t *testing.T) {
+	release := make(chan struct{})
+	defer close(release)
+	var targets []string
+	for range mcpMaxProbes + 1 {
+		srv := smtptest.NewServer(t, func(c *smtptest.Conn) { <-release })
+		targets = append(targets, srv.Addr)
+	}
+	s := startMCP(t)
+	for i, target := range targets[:mcpMaxProbes] {
+		s.send(`{"jsonrpc":"2.0","id":` + strconv.Itoa(100+i) + `,"method":"tools/call","params":{"name":"probe","arguments":{"target":"` + target + `","timeout_seconds":10}}}`)
+	}
+	time.Sleep(200 * time.Millisecond)
+	m := s.call(200, "tools/call", `{"name":"probe","arguments":{"target":"`+targets[mcpMaxProbes]+`","timeout_seconds":10}}`)
+	if msg := toolErrorText(t, m); !strings.Contains(msg, "already in flight") {
+		t.Errorf("probe over the limit: %q", msg)
+	}
+}
+
+func TestMCPAllowsOneProbePerTarget(t *testing.T) {
+	release := make(chan struct{})
+	defer close(release)
+	srv := smtptest.NewServer(t, func(c *smtptest.Conn) { <-release })
+	s := startMCP(t)
+	s.send(`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"probe","arguments":{"target":"` + srv.Addr + `","timeout_seconds":10}}}`)
+	time.Sleep(100 * time.Millisecond)
+	m := s.call(2, "tools/call", `{"name":"probe","arguments":{"target":"`+strings.ToUpper(srv.Addr)+`","timeout_seconds":10}}`)
+	if msg := toolErrorText(t, m); !strings.Contains(msg, "already in flight") {
+		t.Errorf("second probe of the same target: %q", msg)
+	}
+}
+
+func TestMCPTimeoutAcceptsWholeNumberFloats(t *testing.T) {
+	srv := smtptest.NewServer(t, smtptest.Session{}.Handle)
+	s := startMCP(t)
+	r := result(t, s.call(1, "tools/call", `{"name":"probe","arguments":{"target":"`+srv.Addr+`","timeout_seconds":5.0}}`))
+	if r["isError"] == true {
+		t.Errorf("timeout_seconds 5.0 rejected: %v", r)
+	}
+	if msg := toolErrorText(t, s.call(2, "tools/call", `{"name":"probe","arguments":{"target":"`+srv.Addr+`","timeout_seconds":2.5}}`)); !strings.Contains(msg, "whole number") {
+		t.Errorf("timeout_seconds 2.5: %q", msg)
+	}
+}
+
+func TestMCPNullIDIsAnInvalidRequest(t *testing.T) {
+	s := startMCP(t)
+	s.send(`{"jsonrpc":"2.0","id":null,"method":"ping"}`)
+	m := s.recv()
+	if c := errorCode(t, m); c != rpcInvalidRequest || m["id"] != nil {
+		t.Errorf("id null: code %v id %v", c, m["id"])
+	}
+}
+
+func TestMCPDoesNotNegotiateBatchingRevision(t *testing.T) {
+	s := startMCP(t)
+	r := result(t, s.call(1, "initialize", `{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"t","version":"0"}}`))
+	if r["protocolVersion"] == "2025-03-26" {
+		t.Error("2025-03-26 requires receiving JSON-RPC batches, which this server does not support")
+	}
+}

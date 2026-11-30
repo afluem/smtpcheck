@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Instructions for coding agents working on this repository. Users of smtpcheck
-want the [agents guide](https://ehloguild.github.io/smtpcheck/docs/guides/ai-agents/) instead.
+want the [agents guide](https://afluem.github.io/smtpcheck/docs/guides/ai-agents/) instead.
 
 ## Commands
 
@@ -28,8 +28,10 @@ want the [agents guide](https://ehloguild.github.io/smtpcheck/docs/guides/ai-age
   `FuzzReadReply`.
 - `internal/smtptest`: scripted SMTP server, TLS fixtures, fake DNS resolver.
 - `cmd/smtpcheck`: the CLI and `smtpcheck mcp`, the MCP server over stdio
-  (`mcp.go`: JSON-RPC, the tools `probe` and `explain_code`); both use only
-  the public API.
+  (`mcp.go`: JSON-RPC, the tools `probe` and `explain_code`, at most 4
+  probes in flight and one per target); both use only the public API.
+  `main.go` carries `//go:debug tlssha1=1` so the CLI can describe TLS 1.2
+  servers that sign only with SHA-1.
 - `schema/report/v1.json`: the published JSON contract.
 - `docs/`: the documentation site, published to GitHub Pages by
   `.github/workflows/docs.yml`. It is a Hugo module with its own `go.mod`

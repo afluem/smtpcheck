@@ -50,6 +50,8 @@ Desktop:
   read from `failure`; the tool reports an error only for invalid arguments.
 - The probe leaves from the machine running the server, so outbound port 25
   is often blocked there, as it is for the CLI.
+- At most 4 probes run at once, and one per target. A call over either
+  limit returns a tool error that says so; retry when a probe finishes.
 
 ## Install the skill
 

@@ -144,3 +144,39 @@ func FuzzReadReply(f *testing.F) {
 		}
 	})
 }
+
+func TestEnhancedCodeRejectsLeadingZeros(t *testing.T) {
+	for line, want := range map[string]string{
+		"550 5.1.1 x":       "5.1.1",
+		"550 5.0.0 x":       "5.0.0",
+		"550 5.7.606 x":     "5.7.606",
+		"550 5.07.1 x":      "",
+		"550 5.7.01 x":      "",
+		"451 4.000.000 x":   "",
+		"550 5.100.1 x":     "5.100.1",
+		"550 5.1.100 x":     "5.1.100",
+		"550 5.10.10 done":  "5.10.10",
+		"550 5.010.10 done": "",
+	} {
+		used := 0
+		rep, _, err := NewReader(strings.NewReader(line+"\r\n"), &used).Read()
+		if err != nil {
+			t.Fatalf("%q: %v", line, err)
+		}
+		if rep.Enhanced != want {
+			t.Errorf("%q: Enhanced = %q, want %q (RFC 3463 section 2: no leading zeros)", line, rep.Enhanced, want)
+		}
+	}
+}
+
+func TestBareCRIsNoted(t *testing.T) {
+	used := 0
+	_, notes, err := NewReader(strings.NewReader("250 a\rb\r\n"), &used).Read()
+	if err != nil || !notes.BareCR || notes.BareLF {
+		t.Fatalf("notes = %+v, err %v; want BareCR only", notes, err)
+	}
+	_, notes, _ = NewReader(strings.NewReader("250 ab\r\n"), &used).Read()
+	if notes.BareCR {
+		t.Fatal("CRLF must not count as a bare CR")
+	}
+}

@@ -1,5 +1,10 @@
 package smtpcheck
 
+import (
+	"errors"
+	"net"
+)
+
 // FindingCode identifies a kind of finding. Codes are stable across releases.
 type FindingCode string
 
@@ -52,6 +57,12 @@ const (
 
 	// FindingBareLFLineEnding: a reply line ended with LF instead of CRLF.
 	FindingBareLFLineEnding FindingCode = "bare_lf_line_ending"
+	// FindingBareCRInReply: a reply line contained a CR that is not part of
+	// a CRLF.
+	FindingBareCRInReply FindingCode = "bare_cr_in_reply"
+	// FindingSTARTTLSAdvertisedAfterTLS: the EHLO reply over TLS listed
+	// STARTTLS again, which RFC 3207 section 4.2 forbids.
+	FindingSTARTTLSAdvertisedAfterTLS FindingCode = "starttls_advertised_after_tls"
 )
 
 // Finding is one observation worth attention, with the stage it came from and
@@ -112,7 +123,7 @@ const (
 	FailureNetwork FailureKind = "network"
 )
 
-const docsBase = "https://ehloguild.github.io/smtpcheck/docs/reference/"
+const docsBase = "https://afluem.github.io/smtpcheck/docs/reference/"
 
 type findingDoc struct {
 	code    FindingCode
@@ -157,8 +168,14 @@ var findingDocs = []findingDoc{
 		"A reply line was longer than the 512 bytes RFC 5321 section 4.5.3.1.5 allows, but within the probe's 4096-byte limit. The finding's stage says where.",
 		"Strict clients may reject the reply. Shorten the banner or EHLO response text."},
 	{FindingBareLFLineEnding, "", "Bare LF line ending",
-		"A reply line ended with LF instead of CRLF (RFC 5321 section 2.3.8). The finding's stage says where.",
+		"A reply line ended with LF instead of CRLF (RFC 5321 section 2.3.8). The probe still read it as the end of the line, which RFC 5321 does not allow; the finding records the deviation. The finding's stage says where.",
 		"Usually a proxy or a hand-written SMTP responder. Strict clients may reject the reply."},
+	{FindingBareCRInReply, "", "Bare CR in a reply",
+		"A reply line contained a CR that is not followed by LF. RFC 5321 section 2.3.8 allows CR only as part of CRLF. The probe kept the CR in the reply text. The finding's stage says where.",
+		"Usually a hand-written responder or a proxy that rewrites line endings. A client that treats a bare CR as a line end reads a different reply than one that does not, which is the basis of SMTP smuggling."},
+	{FindingSTARTTLSAdvertisedAfterTLS, StageEHLOTLS, "STARTTLS advertised after TLS",
+		"The EHLO reply sent over TLS listed STARTTLS again. RFC 3207 section 4.2 says a server must not return STARTTLS after the TLS handshake.",
+		"Usually a TLS-terminating front end that forwards EHLO to a back end which still offers STARTTLS. A client that issues STARTTLS again gets an error, or a second handshake inside the first."},
 }
 
 type failureDoc struct {
@@ -225,6 +242,8 @@ func (k FailureKind) Explain() (meaning, check string, ok bool) {
 func failureHint(r *Report) string {
 	f := r.Failure
 	switch {
+	case f.Kind == FailureDNS && dnsTemporary(f.Err):
+		return "The resolver failed (SERVFAIL, REFUSED or a timeout); the name may exist. Retry, or query another resolver (dig @1.1.1.1 example.com)."
 	case f.Kind == FailureDNS:
 		return "The name did not resolve. For a mail domain, probe the host from its MX record (dig +short MX example.com)."
 	case f.Kind == FailureRefused:
@@ -237,6 +256,8 @@ func failureHint(r *Report) string {
 		return "No route to the address. If only IPv6 failed, retry over IPv4 (Network tcp4, CLI -4)."
 	case f.Stage == StageGreeting && (f.Kind == FailureTimeout || f.Kind == FailureProtocol) && r.Mode == TLSStartTLS:
 		return "The server did not send an SMTP greeting. If this port expects implicit TLS, probe it with TLS mode implicit (CLI --tls implicit)."
+	case f.Stage == StageTLS && f.Kind == FailureTLS && tlsAlert(f.Err):
+		return "The server speaks TLS and ended the handshake with an alert: there is no protocol version, cipher suite or signature algorithm both sides accept. Compare with openssl s_client -connect host:port, and with -starttls smtp on a STARTTLS port."
 	case f.Stage == StageTLS && r.Mode == TLSImplicit && (f.Kind == FailureTLS || f.Kind == FailureClosed):
 		return "The TLS handshake failed right after connecting. If this port expects plaintext SMTP with STARTTLS, probe it with TLS mode starttls (CLI --tls starttls)."
 	case f.Kind == FailureRejected && f.Stage == StageGreeting:
@@ -250,4 +271,14 @@ func connectPort(r *Report) uint16 {
 		return st.Address.Port()
 	}
 	return 0
+}
+
+func dnsTemporary(err error) bool {
+	var dnsErr *net.DNSError
+	return errors.As(err, &dnsErr) && !dnsErr.IsNotFound && (dnsErr.IsTemporary || dnsErr.IsTimeout)
+}
+
+func tlsAlert(err error) bool {
+	var op *net.OpError
+	return errors.As(err, &op) && op.Op == "remote error"
 }

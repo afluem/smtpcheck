@@ -14,7 +14,10 @@ a test checks every emitted field against it.
   A field is removed or changes meaning only with a new `schema_version`.
 - Consumers should ignore fields they do not know.
 - `smtpcheck_version` is the module version that produced the report.
-- Finding codes and failure kinds are stable; new ones can be added. See
+- Finding codes and failure kinds are stable; new ones can be added. The
+  schema types them as strings and lists the current ones as `examples`,
+  so a report with a newer code still validates. Ignore a finding code you
+  do not know, and treat a failure kind you do not know as a failure. See
   [findings](../findings) and [failure kinds](../failures).
 
 ## Null, empty and absent

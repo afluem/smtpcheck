@@ -26,3 +26,5 @@ Fail a CLI run on the ones you care about with `--fail-on`.
 | [`helo_fallback_used`](helo_fallback_used/) | `helo` | HELO fallback used |
 | [`reply_line_too_long`](reply_line_too_long/) | any | Reply line too long |
 | [`bare_lf_line_ending`](bare_lf_line_ending/) | any | Bare LF line ending |
+| [`bare_cr_in_reply`](bare_cr_in_reply/) | any | Bare CR in a reply |
+| [`starttls_advertised_after_tls`](starttls_advertised_after_tls/) | `ehlo_tls` | STARTTLS advertised after TLS |

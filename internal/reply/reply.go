@@ -4,6 +4,7 @@ package reply
 
 import (
 	"bufio"
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -44,6 +45,7 @@ type Reply struct {
 type Notes struct {
 	LongestLine int
 	BareLF      bool
+	BareCR      bool
 }
 
 // Reader reads consecutive replies. used counts the bytes read across every
@@ -116,6 +118,9 @@ func (rr *Reader) readLine(notes *Notes) (string, error) {
 	} else {
 		notes.BareLF = true
 	}
+	if bytes.IndexByte(line, '\r') >= 0 {
+		notes.BareCR = true
+	}
 	return string(line), nil
 }
 
@@ -149,12 +154,12 @@ func parseEnhanced(code int, text string) string {
 	}
 	i := 2
 	n := countDigits(text[i:])
-	if n < 1 || n > 3 || i+n >= len(text) || text[i+n] != '.' {
+	if n < 1 || n > 3 || (n > 1 && text[i] == '0') || i+n >= len(text) || text[i+n] != '.' {
 		return ""
 	}
 	i += n + 1
 	n = countDigits(text[i:])
-	if n < 1 || n > 3 {
+	if n < 1 || n > 3 || (n > 1 && text[i] == '0') {
 		return ""
 	}
 	i += n

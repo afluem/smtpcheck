@@ -236,6 +236,9 @@ func TestInvalidInput(t *testing.T) {
 		{target: "[2001:db8::1]:25", p: smtpcheck.Prober{Network: "tcp4"}, want: smtpcheck.ErrInvalidTarget},
 		{target: "192.0.2.1:25", p: smtpcheck.Prober{HelloName: "x\r\nMAIL FROM:<>"}, want: smtpcheck.ErrInvalidConfig},
 		{target: "192.0.2.1:25", p: smtpcheck.Prober{HelloName: "[not-an-ip]"}, want: smtpcheck.ErrInvalidConfig},
+		{target: "192.0.2.1:25", p: smtpcheck.Prober{HelloName: "probe_1.example.com"}, want: smtpcheck.ErrInvalidConfig},
+		{target: "[fe80::1%x\r\nMAIL FROM:<a@example.com>]:25", want: smtpcheck.ErrInvalidTarget, msg: "IPv6 zone"},
+		{target: "[fe80::1%a b]:25", want: smtpcheck.ErrInvalidTarget, msg: "IPv6 zone"},
 		{target: "192.0.2.1:25", p: smtpcheck.Prober{ServerName: "a b"}, want: smtpcheck.ErrInvalidConfig},
 	}
 	for _, tt := range tests {

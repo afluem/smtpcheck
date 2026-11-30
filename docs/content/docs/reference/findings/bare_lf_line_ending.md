@@ -1,7 +1,7 @@
 ---
 title: bare_lf_line_ending
 linkTitle: "Bare LF line ending"
-description: "Bare LF line ending. A reply line ended with LF instead of CRLF (RFC 5321 section 2.3.8). The finding's stage says where."
+description: "Bare LF line ending. A reply line ended with LF instead of CRLF (RFC 5321 section 2.3.8). The probe still read it as the end of the line, which RFC 5321 does not allow; the finding records the deviation. The finding's stage says where."
 weight: 12
 ---
 
@@ -11,7 +11,7 @@ weight: 12
 
 ## What it means
 
-A reply line ended with LF instead of CRLF (RFC 5321 section 2.3.8). The finding's stage says where.
+A reply line ended with LF instead of CRLF (RFC 5321 section 2.3.8). The probe still read it as the end of the line, which RFC 5321 does not allow; the finding records the deviation. The finding's stage says where.
 
 ## What to check
 

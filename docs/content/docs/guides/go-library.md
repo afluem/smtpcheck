@@ -42,12 +42,21 @@ report, err := p.Probe(ctx, "203.0.113.25:25")
 |---|---|---|
 | `Timeout` | 30s | Bound the whole probe, DNS to QUIT |
 | `TLS` | `TLSAuto` | Force `TLSStartTLS`, `TLSImplicit` or `TLSNone` |
-| `HelloName` | local address literal | Send a domain with EHLO; required when `DialContext` returns a connection without an IP local address |
+| `HelloName` | local address literal | Send a domain with EHLO and HELO (letters, digits and hyphens); required when `DialContext` returns a connection without an IP local address |
 | `ServerName` | target host | Set SNI and the certificate identity when probing by IP |
 | `RootCAs` | system roots | Verify against a private CA, in pure Go |
 | `Network` | `tcp` | Restrict to `tcp4` or `tcp6` |
 | `DialContext` | `net.Dialer` | Enforce an address policy, use a proxy, test |
 | `Resolver` | `net.DefaultResolver` | Query specific DNS servers |
+
+Go 1.25 and later refuse TLS 1.2 servers that sign only with SHA-1 (RFC
+9155), so the handshake with such a server fails instead of being
+described. The `smtpcheck` command accepts them. A program that imports the
+library and needs to describe those servers adds this to its `go.mod`:
+
+```text {filename="go.mod"}
+godebug tlssha1=1
+```
 | `Progress` | nil | Show which stage is running while the probe waits |
 
 `Progress` is called as each stage starts, with what it acts on: the host

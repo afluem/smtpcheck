@@ -8,9 +8,9 @@ smtpcheck turns one SMTP session into structured evidence: every stage timed,
 TLS and certificates checked, failures explained. It is a Go library with no
 dependencies outside the standard library, and a CLI built on it.
 
-[Documentation](https://ehloguild.github.io/smtpcheck/) |
-[Quickstart](https://ehloguild.github.io/smtpcheck/docs/quickstart/) |
-[Findings](https://ehloguild.github.io/smtpcheck/docs/reference/findings/) |
+[Documentation](https://afluem.github.io/smtpcheck/) |
+[Quickstart](https://afluem.github.io/smtpcheck/docs/quickstart/) |
+[Findings](https://afluem.github.io/smtpcheck/docs/reference/findings/) |
 [Go API](https://pkg.go.dev/github.com/ehloguild/smtpcheck)
 
 ```
@@ -50,7 +50,7 @@ go get github.com/ehloguild/smtpcheck
 
 Homebrew (`brew install ehloguild/tap/smtpcheck`), `go install`, apt, dnf,
 apk and Windows without Git Bash:
-[Installation](https://ehloguild.github.io/smtpcheck/docs/installation/).
+[Installation](https://afluem.github.io/smtpcheck/docs/installation/).
 
 ## Use
 
@@ -92,7 +92,7 @@ npx skills add ehloguild/smtpcheck
 ```
 
 Both return one versioned JSON object, the same as `smtpcheck host:port --json`.
-See [Use with AI agents](https://ehloguild.github.io/smtpcheck/docs/guides/ai-agents/).
+See [Use with AI agents](https://afluem.github.io/smtpcheck/docs/guides/ai-agents/).
 
 ## Scope
 

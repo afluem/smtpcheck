@@ -26,10 +26,15 @@ as `failure.kind: timeout` and is not an error.
 > down: a firewall may drop the traffic, and many networks and cloud providers
 > block outbound port 25.
 
-When a name resolves to several addresses, they are tried in order. While
-more than one remains, each attempt gets an equal share of the remaining time
-(at least 2 seconds), so an IPv6 address that drops packets cannot use up the
-whole budget before IPv4 is tried.
+When a name resolves to several addresses, they are tried in order and the
+session runs on the first that accepts the connection. While more than one
+remains, each attempt gets an equal share of the remaining time (at least 2
+seconds), so an IPv6 address that drops packets cannot use up the whole
+budget before IPv4 is tried. An address that failed before is visible as a
+`connect` stage with its error, but the probe does not fail because of it,
+and the addresses after the one that connected are not probed. To check
+every host behind a name, probe each address as `[2001:db8::25]:25` or
+`192.0.2.25:25` with `ServerName` (CLI `--servername`) set to the name.
 
 Cancelling the caller's context stops the probe within milliseconds. The
 report keeps the partial evidence, `failure.kind` is `canceled`, and `Probe`
@@ -49,6 +54,7 @@ are discarded and reported as `data_after_starttls_reply`.
 
 - Which targets may be probed. A service that accepts targets from users needs
   an address policy; see [Probe user-supplied targets safely](../../guides/safe-probing).
-- Rate and concurrency limits across many probes.
+- Rate and concurrency limits across many probes. The MCP server is the
+  exception: it runs at most 4 probes at once and one per target.
 - Redaction of banners, addresses and certificate subjects in stored reports.
   Reports never contain credentials, because none are sent.

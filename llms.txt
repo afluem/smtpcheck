@@ -2,12 +2,12 @@
 
 > smtpcheck inspects one SMTP endpoint (host:port) without sending mail and returns a structured report: every stage with its reply and duration, EHLO extensions before and after TLS, TLS and certificate evidence with trust and hostname checked separately, findings with stable codes, and why the session stopped. Go library and CLI (`smtpcheck host:port --json`).
 
-The documentation site has the full index, with every page available as Markdown: https://ehloguild.github.io/smtpcheck/llms.txt
+The documentation site has the full index, with every page available as Markdown: https://afluem.github.io/smtpcheck/llms.txt
 
-- [Quickstart](https://ehloguild.github.io/smtpcheck/docs/quickstart.md): install and first probe
-- [Use with AI agents](https://ehloguild.github.io/smtpcheck/docs/guides/ai-agents.md): skill, JSON contract, what not to conclude
-- [Debug mail that will not send](https://ehloguild.github.io/smtpcheck/docs/guides/mail-not-sending.md): failing stage to likely cause
-- [JSON report](https://ehloguild.github.io/smtpcheck/docs/reference/json-report.md): fields and null semantics
-- [Findings](https://ehloguild.github.io/smtpcheck/docs/reference/findings.md) and [failure kinds](https://ehloguild.github.io/smtpcheck/docs/reference/failures.md): every code, what it means, what to check
+- [Quickstart](https://afluem.github.io/smtpcheck/docs/quickstart.md): install and first probe
+- [Use with AI agents](https://afluem.github.io/smtpcheck/docs/guides/ai-agents.md): skill, JSON contract, what not to conclude
+- [Debug mail that will not send](https://afluem.github.io/smtpcheck/docs/guides/mail-not-sending.md): failing stage to likely cause
+- [JSON report](https://afluem.github.io/smtpcheck/docs/reference/json-report.md): fields and null semantics
+- [Findings](https://afluem.github.io/smtpcheck/docs/reference/findings.md) and [failure kinds](https://afluem.github.io/smtpcheck/docs/reference/failures.md): every code, what it means, what to check
 - [JSON Schema](https://raw.githubusercontent.com/ehloguild/smtpcheck/main/schema/report/v1.json)
 - [Agent skill](https://raw.githubusercontent.com/ehloguild/smtpcheck/main/skills/smtpcheck/SKILL.md)

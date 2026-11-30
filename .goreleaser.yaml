@@ -34,7 +34,7 @@ nfpms:
     formats: [deb, rpm, apk]
     vendor: EHLO Guild
     maintainer: EHLO Guild
-    homepage: https://ehloguild.github.io/smtpcheck/
+    homepage: https://afluem.github.io/smtpcheck/
     description: Inspect an SMTP server without sending mail. Every stage timed, TLS and certificates checked, failures explained.
     license: Apache-2.0
     section: net

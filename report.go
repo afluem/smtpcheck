@@ -101,8 +101,12 @@ func (r *Report) Stage(name StageName) *Stage {
 // keyword, compared case-insensitively. It prefers ExtensionsAfterTLS over
 // Extensions. A false result does not distinguish an absent extension from
 // an unknown one; check the Extensions fields for that.
+//
+// After a completed STARTTLS handshake, the extensions from before it are
+// never used (RFC 3207 section 4.2): when the EHLO over TLS failed,
+// Supports is false for every keyword.
 func (r *Report) Supports(keyword string) bool {
-	if r.ExtensionsAfterTLS != nil {
+	if r.ExtensionsAfterTLS != nil || (r.TLS != nil && r.Mode == TLSStartTLS) {
 		return r.ExtensionsAfterTLS.Has(keyword)
 	}
 	return r.Extensions.Has(keyword)
@@ -134,6 +138,8 @@ func (r *Reply) Text() string {
 	return strings.Join(r.Lines, "\n")
 }
 
+// String returns the reply code and its first line, such as
+// "250 smtp.example.com".
 func (r *Reply) String() string {
 	if r == nil {
 		return ""
@@ -147,6 +153,7 @@ func (r *Reply) String() string {
 // StageName identifies a step of the session.
 type StageName string
 
+// Stages of a session, in the order they can occur.
 const (
 	StageResolve  StageName = "resolve"
 	StageConnect  StageName = "connect"
@@ -215,17 +222,29 @@ func (e *Extensions) Has(keyword string) bool {
 }
 
 // Get returns the first extension advertised with keyword, compared
-// case-insensitively.
+// case-insensitively in ASCII: an EHLO keyword is ASCII letters, digits and
+// hyphens (RFC 5321 section 4.1.1.1).
 func (e *Extensions) Get(keyword string) (Extension, bool) {
 	if e == nil {
 		return Extension{}, false
 	}
+	keyword = asciiUpper(keyword)
 	for _, x := range e.List {
-		if strings.EqualFold(x.Keyword, keyword) {
+		if x.Keyword == keyword {
 			return x, true
 		}
 	}
 	return Extension{}, false
+}
+
+func asciiUpper(s string) string {
+	b := []byte(s)
+	for i, c := range b {
+		if 'a' <= c && c <= 'z' {
+			b[i] = c - ('a' - 'A')
+		}
+	}
+	return string(b)
 }
 
 // Size returns the maximum message size in bytes from the SIZE extension
@@ -271,7 +290,7 @@ func parseExtensions(rep Reply) *Extensions {
 		if len(fields) == 0 {
 			continue
 		}
-		x := Extension{Keyword: strings.ToUpper(fields[0])}
+		x := Extension{Keyword: asciiUpper(fields[0])}
 		if len(fields) > 1 {
 			x.Params = fields[1:]
 		}
@@ -424,6 +443,7 @@ func (f *Failure) Error() string {
 	return string(f.Stage) + ": " + string(f.Kind) + ": " + msg
 }
 
+// Unwrap returns Err, so errors.Is and errors.As see the underlying error.
 func (f *Failure) Unwrap() error { return f.Err }
 
 func millis(d time.Duration) float64 {

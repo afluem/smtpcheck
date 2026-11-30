@@ -20,7 +20,7 @@ Nothing about the server; give the probe more time.
 {{< tabs >}}
 {{< tab name="CLI" >}}
 ```bash
-smtpcheck smtp.example.com:587; echo "exit $?"   # 1 when the session stopped early
+smtpcheck smtp.example.com:587; echo "exit $?"   # 130 when interrupted with Ctrl-C or SIGINT
 ```
 {{< /tab >}}
 {{< tab name="Go" >}}

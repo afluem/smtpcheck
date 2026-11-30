@@ -42,6 +42,8 @@ A rejected address appears as a `connect` stage with the policy's error, and
 ## Also yours
 
 - Restrict ports to the ones your product supports (25, 465, 587).
-- Rate-limit probes per user and per target, and cap concurrency.
+- Rate-limit probes per user and per target, and cap concurrency. The MCP
+  server does this for one agent session (4 probes at once, one per
+  target); a service shared by many users needs its own limits.
 - Redact banners and certificate subjects before showing stored reports to
   other users.

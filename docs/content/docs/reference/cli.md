@@ -26,7 +26,7 @@ with the tools probe and explain_code. Add it to Claude Code with:
   claude mcp add smtpcheck -- smtpcheck mcp
 
 Documentation:
-  https://ehloguild.github.io/smtpcheck/
+  https://afluem.github.io/smtpcheck/
 
 Flags:
   -4	use IPv4 only

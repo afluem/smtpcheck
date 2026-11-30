@@ -1,3 +1,5 @@
+//go:debug tlssha1=1
+
 // Command smtpcheck inspects an SMTP endpoint without sending mail.
 //
 // Usage:
@@ -51,7 +53,7 @@ with the tools probe and explain_code. Add it to Claude Code with:
   claude mcp add smtpcheck -- smtpcheck mcp
 
 Documentation:
-  https://ehloguild.github.io/smtpcheck/
+  https://afluem.github.io/smtpcheck/
 
 Flags:
 `
@@ -224,7 +226,7 @@ func parseFailOn(list string) (map[smtpcheck.FindingCode]bool, error) {
 		code := smtpcheck.FindingCode(strings.TrimSpace(item))
 		if code != "any" && !slices.Contains(known, code) {
 			return nil, fmt.Errorf("--fail-on: unknown finding code %q; codes are listed at %s", code,
-				"https://ehloguild.github.io/smtpcheck/docs/reference/findings/")
+				"https://afluem.github.io/smtpcheck/docs/reference/findings/")
 		}
 		gate[code] = true
 	}

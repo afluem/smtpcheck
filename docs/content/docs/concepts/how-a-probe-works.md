@@ -25,7 +25,7 @@ resolve --> connect --> greeting --> ehlo --> starttls --> tls --> ehlo_tls --> 
 | `helo` | `HELO <name>` | `250` | Only after a 5xx EHLO reply |
 | `starttls` | `STARTTLS` | `220` | Only when advertised and the mode is STARTTLS |
 | `ehlo_tls` | `EHLO <name>` | `250` | RFC 3207 requires discarding what was learned before TLS |
-| `quit` | `QUIT` | `221` | Also sent after a rejection, except 421 |
+| `quit` | `QUIT` | any `2xx` | Also sent after a rejection, except 421; a TLS session then sends close_notify |
 
 ## TLS modes
 
@@ -69,6 +69,10 @@ reports both.
 
 ## The EHLO name
 
-EHLO and HELO send the address literal of the local end of the connection,
-such as `[192.0.2.10]` or `[IPv6:2001:db8::10]`, as RFC 5321 section 4.1.4
-allows. Set `Prober.HelloName` (CLI `--helo`) to send a domain instead.
+EHLO sends the address literal of the local end of the connection, such as
+`[192.0.2.10]` or `[IPv6:2001:db8::10]`, as RFC 5321 section 4.1.4 allows
+for a host without a meaningful name. HELO, sent only after a 5xx EHLO
+reply, carries the same literal, although the HELO grammar allows only a
+domain; most servers accept it, and a strict one answers 501. Set
+`Prober.HelloName` (CLI `--helo`) to send a domain with both. A domain
+there is letters, digits and hyphens; an underscore is rejected.

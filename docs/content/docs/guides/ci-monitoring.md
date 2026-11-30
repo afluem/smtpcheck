@@ -14,6 +14,21 @@ description: Use exit codes, --fail-on and the JSON report in CI jobs, cron chec
 | 3 | The session ran through QUIT, but a finding listed in `--fail-on` was reported |
 | 130 | Interrupted |
 
+Exit status 1 covers a refusal and a timeout alike. A timeout, a closed
+connection or a resolver failure can be transient, and the probe never
+retries (RFC 5321 section 4.5.3.2.1 gives a server 5 minutes to send its
+greeting). Before failing a job on them, read `failure.kind` from `--json`
+and probe once more after a pause:
+
+```bash
+for attempt in 1 2; do
+  smtpcheck smtp.example.com:587 --json > report.json && break
+  kind=$(jq -r '.failure.kind // empty' report.json)
+  case "$kind" in timeout|closed|dns|network) sleep 30 ;; *) break ;; esac
+done
+jq -e '.failure == null' report.json > /dev/null
+```
+
 ## Fail on what matters to you
 
 Findings have no severity, because their importance depends on the endpoint.
