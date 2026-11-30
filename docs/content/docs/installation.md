@@ -110,7 +110,7 @@ smtpcheck --version
 
 <!-- x-release-please-start-version -->
 ```text
-smtpcheck v0.4.1
+smtpcheck v0.5.0
 ```
 <!-- x-release-please-end -->
 
@@ -174,8 +174,8 @@ latest:
 
 <!-- x-release-please-start-version -->
 ```bash
-go install github.com/afluem/smtpcheck/cmd/smtpcheck@v0.4.1
-curl -fsSL https://raw.githubusercontent.com/afluem/smtpcheck/main/scripts/install.sh | sh -s -- v0.4.1
+go install github.com/afluem/smtpcheck/cmd/smtpcheck@v0.5.0
+curl -fsSL https://raw.githubusercontent.com/afluem/smtpcheck/main/scripts/install.sh | sh -s -- v0.5.0
 ```
 <!-- x-release-please-end -->
 

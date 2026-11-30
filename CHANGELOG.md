@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.5.0](https://github.com/afluem/smtpcheck/compare/v0.4.1...v0.5.0) (2026-11-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* move the module to github.com/afluem/smtpcheck
+
+### Added
+
+* move the module to github.com/afluem/smtpcheck ([f16f097](https://github.com/afluem/smtpcheck/commit/f16f097804861e7ad4ceba3dc58234fe53d78976))
+
 ## [0.4.1](https://github.com/afluem/smtpcheck/compare/v0.4.0...v0.4.1) (2026-11-30)
 
 
