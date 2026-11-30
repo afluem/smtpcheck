@@ -29,7 +29,10 @@ want the [agents guide](https://afluem.github.io/smtpcheck/docs/guides/ai-agents
 - `internal/smtptest`: scripted SMTP server, TLS fixtures, fake DNS resolver.
 - `cmd/smtpcheck`: the CLI and `smtpcheck mcp`, the MCP server over stdio
   (`mcp.go`: JSON-RPC, the tools `probe` and `explain_code`, at most 4
-  probes in flight and one per target); both use only the public API.
+  probes in flight and one per target). It serves MCP 2026-07-28 to
+  requests whose `_meta` carries a protocol version, and the
+  `initialize`-based revisions up to 2025-11-25 to the rest. Both use only
+  the public API.
   `main.go` carries `//go:debug tlssha1=1` so the CLI can describe TLS 1.2
   servers that sign only with SHA-1.
 - `schema/report/v1.json`: the published JSON contract.

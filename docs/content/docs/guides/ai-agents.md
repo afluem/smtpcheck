@@ -13,8 +13,12 @@ run shell commands.
 
 `smtpcheck mcp` runs an MCP server over stdin and stdout. It is part of the
 same binary, runs on your machine and probes from your network, and needs no
-account, key or hosted service. Install smtpcheck first
-([Installation](../../installation/)), then add the server:
+account, key or hosted service. It speaks MCP revision 2026-07-28, where
+each request carries its protocol version and `server/discover` describes
+the server, and the earlier revisions that start with `initialize`
+(2025-11-25, 2025-06-18, 2024-11-05), so current and older clients both
+connect. Install smtpcheck first ([Installation](../../installation/)),
+then add the server:
 
 {{< tabs >}}
 {{< tab name="Claude Code" >}}

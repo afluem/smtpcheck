@@ -185,8 +185,8 @@ func TestMCPExplainCode(t *testing.T) {
 
 func TestMCPProtocolErrors(t *testing.T) {
 	s := startMCP(t)
-	if c := errorCode(t, s.call(1, "server/discover", "")); c != rpcMethodNotFound {
-		t.Errorf("server/discover code = %v; clients fall back to initialize on method not found", c)
+	if c := errorCode(t, s.call(1, "server/discover", "")); c != rpcInvalidParams {
+		t.Errorf("server/discover without _meta: code = %v; the request is malformed", c)
 	}
 	if c := errorCode(t, s.call(2, "tools/call", `{"name":"send_mail"}`)); c != rpcInvalidParams {
 		t.Errorf("unknown tool code = %v", c)
@@ -399,5 +399,86 @@ func TestMCPDoesNotNegotiateBatchingRevision(t *testing.T) {
 	r := result(t, s.call(1, "initialize", `{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"t","version":"0"}}`))
 	if r["protocolVersion"] == "2025-03-26" {
 		t.Error("2025-03-26 requires receiving JSON-RPC batches, which this server does not support")
+	}
+}
+
+const modernMeta = `"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"t","version":"0"}}`
+
+func TestMCPDiscover(t *testing.T) {
+	s := startMCP(t)
+	r := result(t, s.call(1, "server/discover", "{"+modernMeta+"}"))
+	versions, _ := r["supportedVersions"].([]any)
+	if r["resultType"] != "complete" || len(versions) == 0 || versions[0] != "2026-07-28" {
+		t.Fatalf("discover = %v", r)
+	}
+	if caps, _ := r["capabilities"].(map[string]any); caps["tools"] == nil {
+		t.Errorf("capabilities = %v; tools must be declared", r["capabilities"])
+	}
+	if r["instructions"] != mcpInstructions || r["cacheScope"] != "public" || r["ttlMs"] != float64(mcpCacheTTLMillis) {
+		t.Errorf("discover = %v", r)
+	}
+	info, _ := r["_meta"].(map[string]any)[metaServerInfo].(map[string]any)
+	if info["name"] != "smtpcheck" || info["version"] == "" {
+		t.Errorf("serverInfo = %v", info)
+	}
+}
+
+func TestMCPModernRequestsCarryTheirMeta(t *testing.T) {
+	s := startMCP(t)
+	for _, tc := range []struct {
+		params string
+		code   float64
+	}{
+		{`{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}}`, rpcInvalidParams},
+		{`{"_meta":{"io.modelcontextprotocol/protocolVersion":"","io.modelcontextprotocol/clientCapabilities":{}}}`, rpcInvalidParams},
+		{`{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":"x"}}`, rpcInvalidParams},
+	} {
+		if c := errorCode(t, s.call(1, "tools/list", tc.params)); c != tc.code {
+			t.Errorf("%s: code %v, want %v", tc.params, c, tc.code)
+		}
+	}
+}
+
+func TestMCPModernUnsupportedVersion(t *testing.T) {
+	s := startMCP(t)
+	m := s.call(1, "server/discover", `{"_meta":{"io.modelcontextprotocol/protocolVersion":"1900-01-01","io.modelcontextprotocol/clientCapabilities":{}}}`)
+	if c := errorCode(t, m); c != rpcUnsupportedVer {
+		t.Fatalf("code = %v", c)
+	}
+	data, _ := m["error"].(map[string]any)["data"].(map[string]any)
+	supported, _ := data["supported"].([]any)
+	if data["requested"] != "1900-01-01" || len(supported) == 0 || supported[0] != "2026-07-28" {
+		t.Errorf("data = %v", data)
+	}
+}
+
+func TestMCPModernToolsListAndCall(t *testing.T) {
+	s := startMCP(t)
+	r := result(t, s.call(1, "tools/list", "{"+modernMeta+"}"))
+	if r["resultType"] != "complete" || r["cacheScope"] != "public" || r["ttlMs"] == nil || len(r["tools"].([]any)) != 2 {
+		t.Errorf("tools/list = %v", r)
+	}
+	r = result(t, s.call(2, "tools/call", `{"name":"explain_code","arguments":{"code":"timeout"},`+modernMeta+"}"))
+	if r["resultType"] != "complete" || r["isError"] == true {
+		t.Errorf("tools/call = %v", r)
+	}
+	srv := smtptest.NewServer(t, smtptest.Session{}.Handle)
+	r = result(t, s.call(3, "tools/call", `{"name":"probe","arguments":{"target":"`+srv.Addr+`","timeout_seconds":5},`+modernMeta+"}"))
+	if r["resultType"] != "complete" || r["structuredContent"] == nil {
+		t.Errorf("probe = %v", r)
+	}
+	if c := errorCode(t, s.call(4, "ping", "{"+modernMeta+"}")); c != rpcMethodNotFound {
+		t.Errorf("ping in 2026-07-28: code %v; the revision removed it", c)
+	}
+}
+
+func TestMCPLegacyResultsHaveNoResultType(t *testing.T) {
+	s := startMCP(t)
+	r := result(t, s.call(1, "tools/list", ""))
+	if _, ok := r["resultType"]; ok {
+		t.Errorf("legacy tools/list = %v", r)
+	}
+	if m := s.call(2, "ping", ""); m["result"] == nil {
+		t.Errorf("legacy ping = %v", m)
 	}
 }

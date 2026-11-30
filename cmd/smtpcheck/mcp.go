@@ -17,16 +17,28 @@ import (
 	"github.com/ehloguild/smtpcheck"
 )
 
-var mcpProtocolVersions = []string{"2025-11-25", "2025-06-18", "2024-11-05"}
+var (
+	mcpProtocolVersions = []string{"2025-11-25", "2025-06-18", "2024-11-05"}
+	mcpModernVersions   = []string{"2026-07-28"}
+)
 
 const (
 	rpcParseError     = -32700
 	rpcInvalidRequest = -32600
 	rpcMethodNotFound = -32601
 	rpcInvalidParams  = -32602
+	rpcInternalError  = -32603
+	rpcUnsupportedVer = -32022
 	mcpMaxMessage     = 4 << 20
 	mcpMaxTimeout     = 120
 	mcpMaxProbes      = 4
+	mcpCacheTTLMillis = 3600000
+)
+
+const (
+	metaProtocolVersion    = "io.modelcontextprotocol/protocolVersion"
+	metaClientCapabilities = "io.modelcontextprotocol/clientCapabilities"
+	metaServerInfo         = "io.modelcontextprotocol/serverInfo"
 )
 
 const mcpInstructions = `smtpcheck inspects one SMTP server without sending mail. Call probe with a host:port target. In the result, read failure (stage, kind, hint) first, then tls.authenticated, then findings[].code; explain_code describes any code. Outbound port 25 is often blocked from laptops, CI runners and cloud networks, so a connect timeout on port 25 does not mean the server is down; probe submission ports (587, 465) to test from here.`
@@ -41,6 +53,7 @@ type rpcMessage struct {
 type rpcError struct {
 	Code    int    `json:"code"`
 	Message string `json:"message"`
+	Data    any    `json:"data,omitempty"`
 }
 
 type rpcResponse struct {
@@ -63,7 +76,10 @@ type mcpServer struct {
 }
 
 // serveMCP runs an MCP server over newline-delimited JSON-RPC on in and
-// out. When in ends it waits for the probes in flight and returns; when ctx
+// out. It serves both protocol eras: a request whose _meta carries
+// io.modelcontextprotocol/protocolVersion, and server/discover, follow the
+// stateless 2026-07-28 revision; any other request follows the
+// initialize-based revisions up to 2025-11-25. When in ends it waits for the probes in flight and returns; when ctx
 // is done it cancels them and returns. Up to mcpMaxProbes probes run
 // concurrently, at most one per target, as the MCP specification asks
 // servers to rate limit tool calls; a call over either limit returns a
@@ -138,13 +154,13 @@ func readMessages(in io.Reader, lines chan<- []byte, done <-chan struct{}) error
 func (s *mcpServer) dispatch(line []byte) {
 	null := json.RawMessage("null")
 	if line == nil {
-		s.reply(null, nil, &rpcError{rpcInvalidRequest, fmt.Sprintf("message longer than %d bytes", mcpMaxMessage)})
+		s.reply(null, nil, &rpcError{Code: rpcInvalidRequest, Message: fmt.Sprintf("message longer than %d bytes", mcpMaxMessage)})
 		return
 	}
 	var msg rpcMessage
 	if err := json.Unmarshal(line, &msg); err != nil {
 		if !json.Valid(line) {
-			s.reply(null, nil, &rpcError{rpcParseError, "parse error: " + err.Error()})
+			s.reply(null, nil, &rpcError{Code: rpcParseError, Message: "parse error: " + err.Error()})
 			return
 		}
 		var idOnly struct {
@@ -154,7 +170,7 @@ func (s *mcpServer) dispatch(line []byte) {
 		if json.Unmarshal(line, &idOnly) == nil && validID(idOnly.ID) {
 			id = idOnly.ID
 		}
-		s.reply(id, nil, &rpcError{rpcInvalidRequest, "invalid request: a message is one JSON-RPC object; batches are not supported"})
+		s.reply(id, nil, &rpcError{Code: rpcInvalidRequest, Message: "invalid request: a message is one JSON-RPC object; batches are not supported"})
 		return
 	}
 	s.handle(msg)
@@ -172,7 +188,7 @@ func (s *mcpServer) handle(msg rpcMessage) {
 	hasID := len(msg.ID) > 0
 	switch {
 	case string(msg.ID) == "null":
-		s.reply(json.RawMessage("null"), nil, &rpcError{rpcInvalidRequest, "id must be a string or a number, not null"})
+		s.reply(json.RawMessage("null"), nil, &rpcError{Code: rpcInvalidRequest, Message: "id must be a string or a number, not null"})
 		return
 	case !hasID:
 		if msg.Method != "" && msg.JSONRPC == "2.0" {
@@ -180,13 +196,20 @@ func (s *mcpServer) handle(msg rpcMessage) {
 		}
 		return
 	case !validID(msg.ID):
-		s.reply(json.RawMessage("null"), nil, &rpcError{rpcInvalidRequest, "id must be a string or a number"})
+		s.reply(json.RawMessage("null"), nil, &rpcError{Code: rpcInvalidRequest, Message: "id must be a string or a number"})
 		return
 	case msg.JSONRPC != "2.0":
-		s.reply(msg.ID, nil, &rpcError{rpcInvalidRequest, `jsonrpc must be "2.0"`})
+		s.reply(msg.ID, nil, &rpcError{Code: rpcInvalidRequest, Message: `jsonrpc must be "2.0"`})
 		return
 	case msg.Method == "":
-		s.reply(msg.ID, nil, &rpcError{rpcInvalidRequest, "method is required"})
+		s.reply(msg.ID, nil, &rpcError{Code: rpcInvalidRequest, Message: "method is required"})
+		return
+	}
+	if modern, rerr := modernRequest(msg); rerr != nil {
+		s.reply(msg.ID, nil, rerr)
+		return
+	} else if modern {
+		s.handleModern(msg)
 		return
 	}
 	switch msg.Method {
@@ -197,9 +220,73 @@ func (s *mcpServer) handle(msg rpcMessage) {
 	case "tools/list":
 		s.reply(msg.ID, map[string]any{"tools": mcpTools()}, nil)
 	case "tools/call":
-		s.toolsCall(msg)
+		s.toolsCall(msg, false)
 	default:
-		s.reply(msg.ID, nil, &rpcError{rpcMethodNotFound, "method not found: " + msg.Method})
+		s.reply(msg.ID, nil, &rpcError{Code: rpcMethodNotFound, Message: "method not found: " + msg.Method})
+	}
+}
+
+func modernRequest(msg rpcMessage) (bool, *rpcError) {
+	var p struct {
+		Meta map[string]json.RawMessage `json:"_meta"`
+	}
+	_ = json.Unmarshal(msg.Params, &p)
+	rawVersion, modern := p.Meta[metaProtocolVersion]
+	if !modern {
+		if msg.Method == "server/discover" {
+			return false, &rpcError{Code: rpcInvalidParams, Message: "invalid params: _meta must carry " + metaProtocolVersion + " and " + metaClientCapabilities}
+		}
+		return false, nil
+	}
+	var version string
+	if json.Unmarshal(rawVersion, &version) != nil || version == "" {
+		return false, &rpcError{Code: rpcInvalidParams, Message: "invalid params: " + metaProtocolVersion + " must be a non-empty string"}
+	}
+	if !slices.Contains(mcpModernVersions, version) {
+		return false, &rpcError{Code: rpcUnsupportedVer, Message: "Unsupported protocol version", Data: map[string]any{
+			"supported": slices.Concat(mcpModernVersions, mcpProtocolVersions),
+			"requested": version,
+		}}
+	}
+	var caps map[string]any
+	if raw, ok := p.Meta[metaClientCapabilities]; !ok || json.Unmarshal(raw, &caps) != nil || caps == nil {
+		return false, &rpcError{Code: rpcInvalidParams, Message: "invalid params: _meta must carry " + metaClientCapabilities + " as an object"}
+	}
+	return true, nil
+}
+
+func (s *mcpServer) handleModern(msg rpcMessage) {
+	switch msg.Method {
+	case "server/discover":
+		s.reply(msg.ID, map[string]any{
+			"resultType":        "complete",
+			"supportedVersions": slices.Concat(mcpModernVersions, mcpProtocolVersions),
+			"capabilities":      map[string]any{"tools": map[string]any{}},
+			"instructions":      mcpInstructions,
+			"ttlMs":             mcpCacheTTLMillis,
+			"cacheScope":        "public",
+			"_meta":             map[string]any{metaServerInfo: serverInfo()},
+		}, nil)
+	case "tools/list":
+		s.reply(msg.ID, map[string]any{
+			"resultType": "complete",
+			"tools":      mcpTools(),
+			"ttlMs":      mcpCacheTTLMillis,
+			"cacheScope": "public",
+		}, nil)
+	case "tools/call":
+		s.toolsCall(msg, true)
+	default:
+		s.reply(msg.ID, nil, &rpcError{Code: rpcMethodNotFound, Message: "method not found: " + msg.Method})
+	}
+}
+
+func serverInfo() map[string]any {
+	return map[string]any{
+		"name":       "smtpcheck",
+		"title":      "smtpcheck",
+		"version":    smtpcheck.Version(),
+		"websiteUrl": "https://afluem.github.io/smtpcheck/",
 	}
 }
 
@@ -233,23 +320,24 @@ func (s *mcpServer) initialize(params json.RawMessage) any {
 	return map[string]any{
 		"protocolVersion": version,
 		"capabilities":    map[string]any{"tools": map[string]any{}},
-		"serverInfo": map[string]any{
-			"name":       "smtpcheck",
-			"title":      "smtpcheck",
-			"version":    smtpcheck.Version(),
-			"websiteUrl": "https://afluem.github.io/smtpcheck/",
-		},
-		"instructions": mcpInstructions,
+		"serverInfo":      serverInfo(),
+		"instructions":    mcpInstructions,
 	}
 }
 
-func (s *mcpServer) toolsCall(msg rpcMessage) {
+func (s *mcpServer) toolsCall(msg rpcMessage, modern bool) {
+	complete := func(result map[string]any) map[string]any {
+		if modern {
+			result["resultType"] = "complete"
+		}
+		return result
+	}
 	var p struct {
 		Name      string          `json:"name"`
 		Arguments json.RawMessage `json:"arguments"`
 	}
 	if err := json.Unmarshal(msg.Params, &p); err != nil {
-		s.reply(msg.ID, nil, &rpcError{rpcInvalidParams, "invalid params: " + err.Error()})
+		s.reply(msg.ID, nil, &rpcError{Code: rpcInvalidParams, Message: "invalid params: " + err.Error()})
 		return
 	}
 	if len(p.Arguments) == 0 || string(p.Arguments) == "null" {
@@ -257,7 +345,7 @@ func (s *mcpServer) toolsCall(msg rpcMessage) {
 	}
 	switch p.Name {
 	case "explain_code":
-		s.reply(msg.ID, explainCode(p.Arguments), nil)
+		s.reply(msg.ID, complete(explainCode(p.Arguments)), nil)
 	case "probe":
 		var t struct {
 			Target string `json:"target"`
@@ -270,19 +358,19 @@ func (s *mcpServer) toolsCall(msg rpcMessage) {
 		if _, busy := s.inflight[key]; busy {
 			s.mu.Unlock()
 			cancel()
-			s.reply(msg.ID, nil, &rpcError{rpcInvalidRequest, "request id " + key + " is already in use by a probe in flight"})
+			s.reply(msg.ID, nil, &rpcError{Code: rpcInvalidRequest, Message: "request id " + key + " is already in use by a probe in flight"})
 			return
 		}
 		if len(s.inflight) >= mcpMaxProbes {
 			s.mu.Unlock()
 			cancel()
-			s.reply(msg.ID, toolError("%d probes are already in flight; wait for one to finish", mcpMaxProbes), nil)
+			s.reply(msg.ID, complete(toolError("%d probes are already in flight; wait for one to finish", mcpMaxProbes)), nil)
 			return
 		}
 		if target != "" && s.targets[target] {
 			s.mu.Unlock()
 			cancel()
-			s.reply(msg.ID, toolError("a probe of %s is already in flight; wait for it to finish", t.Target), nil)
+			s.reply(msg.ID, complete(toolError("a probe of %s is already in flight; wait for it to finish", t.Target)), nil)
 			return
 		}
 		s.inflight[key] = cancel
@@ -304,17 +392,17 @@ func (s *mcpServer) toolsCall(msg rpcMessage) {
 			if canceled {
 				return
 			}
-			s.reply(msg.ID, result, nil)
+			s.reply(msg.ID, complete(result), nil)
 		})
 	default:
-		s.reply(msg.ID, nil, &rpcError{rpcInvalidParams, "unknown tool: " + p.Name})
+		s.reply(msg.ID, nil, &rpcError{Code: rpcInvalidParams, Message: "unknown tool: " + p.Name})
 	}
 }
 
 func (s *mcpServer) reply(id json.RawMessage, result any, rerr *rpcError) {
 	b, err := json.Marshal(rpcResponse{JSONRPC: "2.0", ID: id, Result: result, Error: rerr})
 	if err != nil {
-		b, _ = json.Marshal(rpcResponse{JSONRPC: "2.0", ID: id, Error: &rpcError{-32603, "internal error: " + err.Error()}})
+		b, _ = json.Marshal(rpcResponse{JSONRPC: "2.0", ID: id, Error: &rpcError{Code: rpcInternalError, Message: "internal error: " + err.Error()}})
 	}
 	s.writeMu.Lock()
 	defer s.writeMu.Unlock()
