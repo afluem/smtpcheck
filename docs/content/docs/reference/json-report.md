@@ -5,7 +5,7 @@ description: Fields, null semantics, compatibility rules and jq recipes for the 
 ---
 
 `smtpcheck --json` and `json.Marshal(report)` produce the same object. The
-schema is [`schema/report/v1.json`](https://raw.githubusercontent.com/ehloguild/smtpcheck/main/schema/report/v1.json);
+schema is [`schema/report/v1.json`](https://raw.githubusercontent.com/afluem/smtpcheck/main/schema/report/v1.json);
 a test checks every emitted field against it.
 
 ## Compatibility

@@ -59,9 +59,9 @@ params:
       STARTTLS or implicit TLS, EHLO again and QUIT, and reports every stage.
       It never sends mail, authenticates or tests relaying.
     instructions:
-      - "Install: macOS or Homebrew on Linux: `brew install ehloguild/tap/smtpcheck`. Debian or Ubuntu: `curl -fsSLO https://github.com/ehloguild/smtpcheck/releases/latest/download/smtpcheck_$(uname -m).deb && sudo apt install ./smtpcheck_$(uname -m).deb`. Fedora or RHEL: `sudo dnf install https://github.com/ehloguild/smtpcheck/releases/latest/download/smtpcheck_$(uname -m).rpm`. With Go: `go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@latest`. No root: `curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/scripts/install.sh | sh`."
+      - "Install: macOS or Homebrew on Linux: `brew install afluem/tap/smtpcheck`. Debian or Ubuntu: `curl -fsSLO https://github.com/afluem/smtpcheck/releases/latest/download/smtpcheck_$(uname -m).deb && sudo apt install ./smtpcheck_$(uname -m).deb`. Fedora or RHEL: `sudo dnf install https://github.com/afluem/smtpcheck/releases/latest/download/smtpcheck_$(uname -m).rpm`. With Go: `go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@latest`. No root: `curl -fsSL https://raw.githubusercontent.com/afluem/smtpcheck/main/scripts/install.sh | sh`."
       - "MCP: `smtpcheck mcp` serves the tools `probe` and `explain_code` over stdio (Claude Code: `claude mcp add smtpcheck -- smtpcheck mcp`)."
-      - "Skill: `npx skills add ehloguild/smtpcheck` (Claude Code: `/plugin install smtpcheck --marketplace ehloguild/smtpcheck`)."
+      - "Skill: `npx skills add afluem/smtpcheck` (Claude Code: `/plugin install smtpcheck --marketplace afluem/smtpcheck`)."
       - "Run `smtpcheck host:port --json`. stdout is one JSON object. Read `failure` (stage, kind, hint) first, then `tls.authenticated`, then `findings[].code`."
       - "A connect timeout on port 25 from a laptop, CI runner or cloud VM usually means outbound port 25 is blocked on that network, not that the server is down."
     links:
@@ -69,5 +69,5 @@ params:
         url: https://pkg.go.dev/github.com/ehloguild/smtpcheck
         description: Probe, Prober, Report and runnable examples
       - name: JSON Schema
-        url: https://raw.githubusercontent.com/ehloguild/smtpcheck/main/schema/report/v1.json
+        url: https://raw.githubusercontent.com/afluem/smtpcheck/main/schema/report/v1.json
         description: schema_version 1

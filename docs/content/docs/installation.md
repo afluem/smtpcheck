@@ -20,7 +20,7 @@ installs the latest release; nothing needs editing.
 ## macOS
 
 ```bash
-brew install ehloguild/tap/smtpcheck
+brew install afluem/tap/smtpcheck
 ```
 
 Works on Apple silicon and Intel. On Linux with Homebrew, the same command
@@ -33,7 +33,7 @@ The commands pick your architecture (x86_64 or arm64) on their own.
 ### Debian and Ubuntu
 
 ```bash
-url=https://github.com/ehloguild/smtpcheck/releases/latest/download
+url=https://github.com/afluem/smtpcheck/releases/latest/download
 curl -fsSLO $url/smtpcheck_$(uname -m).deb
 sudo apt install ./smtpcheck_$(uname -m).deb
 ```
@@ -41,7 +41,7 @@ sudo apt install ./smtpcheck_$(uname -m).deb
 ### Fedora, RHEL and Amazon Linux
 
 ```bash
-url=https://github.com/ehloguild/smtpcheck/releases/latest/download
+url=https://github.com/afluem/smtpcheck/releases/latest/download
 sudo dnf install $url/smtpcheck_$(uname -m).rpm
 ```
 
@@ -52,7 +52,7 @@ Works on Fedora, RHEL 8 and later, Rocky, Alma and Amazon Linux 2023.
 Run as root:
 
 ```bash
-url=https://github.com/ehloguild/smtpcheck/releases/latest/download
+url=https://github.com/afluem/smtpcheck/releases/latest/download
 wget $url/smtpcheck_$(uname -m).apk
 apk add --allow-untrusted smtpcheck_$(uname -m).apk
 ```
@@ -64,11 +64,11 @@ to you.
 ### Any Linux, without root
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/afluem/smtpcheck/main/scripts/install.sh | sh
 ```
 
 Installs to `~/.local/bin` after checking the release checksum. The same
-command works on macOS, FreeBSD and Windows under Git Bash, MSYS2 or Cygwin. [Read the script](https://github.com/ehloguild/smtpcheck/blob/main/scripts/install.sh)
+command works on macOS, FreeBSD and Windows under Git Bash, MSYS2 or Cygwin. [Read the script](https://github.com/afluem/smtpcheck/blob/main/scripts/install.sh)
 before you run it.
 
 ## Windows
@@ -76,12 +76,12 @@ before you run it.
 In Git Bash, MSYS2 or Cygwin, the install script works as on Linux:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/afluem/smtpcheck/main/scripts/install.sh | sh
 ```
 
 Without them:
 
-1. Open the [latest release](https://github.com/ehloguild/smtpcheck/releases/latest)
+1. Open the [latest release](https://github.com/afluem/smtpcheck/releases/latest)
    and download the file that ends in `windows_amd64.zip`
    (`windows_arm64.zip` on an ARM laptop).
 2. Extract `smtpcheck.exe` into a folder, for example `C:\Tools\smtpcheck`.
@@ -159,7 +159,7 @@ Every release file has a build-provenance attestation and a line in
 file you downloaded:
 
 ```bash
-gh attestation verify smtpcheck_x86_64.deb --repo ehloguild/smtpcheck
+gh attestation verify smtpcheck_x86_64.deb --repo afluem/smtpcheck
 ```
 
 Homebrew and the install script compare each download with its SHA-256 from
@@ -175,12 +175,12 @@ latest:
 <!-- x-release-please-start-version -->
 ```bash
 go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@v0.4.0
-curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/scripts/install.sh | sh -s -- v0.4.0
+curl -fsSL https://raw.githubusercontent.com/afluem/smtpcheck/main/scripts/install.sh | sh -s -- v0.4.0
 ```
 <!-- x-release-please-end -->
 
 Every version's files are on the
-[releases page](https://github.com/ehloguild/smtpcheck/releases).
+[releases page](https://github.com/afluem/smtpcheck/releases).
 
 ## Use the Go library
 

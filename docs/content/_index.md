@@ -13,7 +13,7 @@ description: Inspect an SMTP server without sending mail. Every stage timed, TLS
 <a class="af-button af-button--primary" href="docs/quickstart/">Quickstart</a>
 <a class="af-button" href="https://github.com/afluem/smtpcheck">View on GitHub</a>
 </div>
-{{< install command="brew install ehloguild/tap/smtpcheck" >}}
+{{< install command="brew install afluem/tap/smtpcheck" >}}
 </div>
 <div class="af-hero-object">
 {{< stamp port="587" caption="Submission" name="smtpcheck" size="lg" >}}

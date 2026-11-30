@@ -39,7 +39,7 @@ smtp.example.com:587  starttls
 The CLI, on macOS, Linux, FreeBSD or Windows (Git Bash), without root:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/afluem/smtpcheck/main/scripts/install.sh | sh
 ```
 
 The Go library, in your module:
@@ -48,7 +48,7 @@ The Go library, in your module:
 go get github.com/ehloguild/smtpcheck
 ```
 
-Homebrew (`brew install ehloguild/tap/smtpcheck`), `go install`, apt, dnf,
+Homebrew (`brew install afluem/tap/smtpcheck`), `go install`, apt, dnf,
 apk and Windows without Git Bash:
 [Installation](https://afluem.github.io/smtpcheck/docs/installation/).
 
@@ -76,7 +76,7 @@ fmt.Println(report.TLS.Authenticated(), report.Supports("SMTPUTF8"))
 In Claude Code, the plugin installs both the MCP server and the skill:
 
 ```
-/plugin install smtpcheck --marketplace ehloguild/smtpcheck
+/plugin install smtpcheck --marketplace afluem/smtpcheck
 ```
 
 MCP server alone, local, from the same binary:
@@ -88,7 +88,7 @@ claude mcp add smtpcheck -- smtpcheck mcp
 Or the skill, for agents that run shell commands:
 
 ```
-npx skills add ehloguild/smtpcheck
+npx skills add afluem/smtpcheck
 ```
 
 Both return one versioned JSON object, the same as `smtpcheck host:port --json`.

@@ -26,7 +26,7 @@ then add the server:
 claude mcp add smtpcheck -- smtpcheck mcp
 ```
 
-The plugin (`/plugin install smtpcheck --marketplace ehloguild/smtpcheck`)
+The plugin (`/plugin install smtpcheck --marketplace afluem/smtpcheck`)
 adds this server and the skill in one step.
 {{< /tab >}}
 {{< tab name="JSON config" >}}
@@ -66,19 +66,19 @@ Codex, Copilot and Cursor read it.
 {{< tabs >}}
 {{< tab name="Any agent" >}}
 ```bash
-npx skills add ehloguild/smtpcheck
+npx skills add afluem/smtpcheck
 ```
 {{< /tab >}}
 {{< tab name="Claude Code" >}}
 ```text
-/plugin install smtpcheck --marketplace ehloguild/smtpcheck
+/plugin install smtpcheck --marketplace afluem/smtpcheck
 ```
 
 This installs the skill and the MCP server. Claude Code before 2.1.275 takes
 two steps:
 
 ```text
-/plugin marketplace add ehloguild/smtpcheck
+/plugin marketplace add afluem/smtpcheck
 /plugin install smtpcheck@ehloguild
 ```
 
@@ -97,7 +97,7 @@ with `claude plugin install smtpcheck@ehloguild --scope project`:
 {
   "extraKnownMarketplaces": {
     "ehloguild": {
-      "source": { "source": "github", "repo": "ehloguild/smtpcheck" }
+      "source": { "source": "github", "repo": "afluem/smtpcheck" }
     }
   },
   "enabledPlugins": {
@@ -107,14 +107,14 @@ with `claude plugin install smtpcheck@ehloguild --scope project`:
 ```
 
 The skill source is
-[`skills/smtpcheck/SKILL.md`](https://github.com/ehloguild/smtpcheck/blob/main/skills/smtpcheck/SKILL.md).
+[`skills/smtpcheck/SKILL.md`](https://github.com/afluem/smtpcheck/blob/main/skills/smtpcheck/SKILL.md).
 
 ## The contract agents rely on
 
 - `smtpcheck host:port --json` prints exactly one JSON object on stdout: the
   report, or `{"error": {"code", "message"}}` with exit status 2.
 - The report carries `schema_version` and follows a published
-  [JSON Schema](https://raw.githubusercontent.com/ehloguild/smtpcheck/main/schema/report/v1.json).
+  [JSON Schema](https://raw.githubusercontent.com/afluem/smtpcheck/main/schema/report/v1.json).
 - `failure.hint` says what to check next; `failure.doc_url` and every
   `findings[].doc_url` link to a page in this site.
 - No prompts, no color outside a terminal, diagnostics on stderr, stable exit

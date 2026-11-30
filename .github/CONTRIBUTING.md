@@ -73,10 +73,10 @@ release. The same `release` workflow then runs `just check-ci`, lets
 GoReleaser (`.goreleaser.yaml`) attach the archives, the `.deb`, `.rpm` and
 `.apk` packages, `checksums.txt` and SBOMs to that release, and signs a build
 provenance attestation for everything in `checksums.txt`. Last, it calls the
-`homebrew` workflow, which asks `ehloguild/homebrew-tap` through the EHLO
-Guild release GitHub App to verify the archives and open a pull request with
+`homebrew` workflow, which asks `afluem/homebrew-tap` through the
+`ehloguild-release` GitHub App to verify the archives and open a pull request with
 the new formula; merging that pull request publishes the version to
-`brew install ehloguild/tap/smtpcheck`. To retry the Homebrew step, run the
+`brew install afluem/tap/smtpcheck`. To retry the Homebrew step, run the
 `homebrew` workflow by hand with the tag.
 
 Since commit titles choose the version, CI rejects a title outside

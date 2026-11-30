@@ -3,11 +3,11 @@
   "version": "0.4.0",
   "description": "Inspect SMTP servers without sending mail: TLS, certificates, EHLO extensions and failures, through the smtpcheck CLI or its local MCP server.",
   "author": {
-    "name": "EHLO Guild",
-    "url": "https://github.com/ehloguild"
+    "name": "Afluem",
+    "url": "https://github.com/afluem"
   },
-  "homepage": "https://github.com/ehloguild/smtpcheck",
-  "repository": "https://github.com/ehloguild/smtpcheck",
+  "homepage": "https://github.com/afluem/smtpcheck",
+  "repository": "https://github.com/afluem/smtpcheck",
   "license": "Apache-2.0",
   "mcpServers": {
     "smtpcheck": {

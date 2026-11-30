@@ -1,10 +1,10 @@
 #!/bin/sh
-# Usage: curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/scripts/install.sh | sh -s -- [version]
+# Usage: curl -fsSL https://raw.githubusercontent.com/afluem/smtpcheck/main/scripts/install.sh | sh -s -- [version]
 # Installs smtpcheck into $SMTPCHECK_INSTALL_DIR (default: $HOME/.local/bin) after verifying checksums.txt.
 # Runs on Linux, macOS, FreeBSD and Windows under Git Bash, MSYS2 or Cygwin.
 set -eu
 
-repo="ehloguild/smtpcheck"
+repo="afluem/smtpcheck"
 base="${SMTPCHECK_BASE_URL:-https://github.com/$repo/releases/download}"
 dir="${SMTPCHECK_INSTALL_DIR:-$HOME/.local/bin}"
 version="${1:-}"

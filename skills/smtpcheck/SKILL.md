@@ -21,7 +21,7 @@ target instead of the shell; it returns the same JSON report as `--json`, and
 command -v smtpcheck || go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@latest
 ```
 
-Without Go: `brew install ehloguild/tap/smtpcheck`, or `curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/scripts/install.sh | sh`
+Without Go: `brew install afluem/tap/smtpcheck`, or `curl -fsSL https://raw.githubusercontent.com/afluem/smtpcheck/main/scripts/install.sh | sh`
 (verifies checksums, installs to `~/.local/bin`). One-off without installing:
 `go run github.com/ehloguild/smtpcheck/cmd/smtpcheck@latest host:port --json`.
 
@@ -45,7 +45,7 @@ smtpcheck smtp.example.com:587 --json
 ```
 
 stdout holds exactly one JSON object (schema:
-`https://raw.githubusercontent.com/ehloguild/smtpcheck/main/schema/report/v1.json`).
+`https://raw.githubusercontent.com/afluem/smtpcheck/main/schema/report/v1.json`).
 Useful flags: `--timeout 10s`, `--servername name` (probing an IP but checking
 a certificate name), `--cafile ca.pem` (private CA), `-4` / `-6`,
 `--fail-on code1,code2` (exit 3 when one of those findings appears).

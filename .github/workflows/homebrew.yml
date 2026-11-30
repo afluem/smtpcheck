@@ -4,7 +4,7 @@ on:
   workflow_call:
     inputs:
       version:
-        description: Release tag to publish to ehloguild/homebrew-tap, such as v0.1.0
+        description: Release tag to publish to afluem/homebrew-tap, such as v0.1.0
         required: true
         type: string
     secrets:
@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Release tag to publish to ehloguild/homebrew-tap, such as v0.1.0
+        description: Release tag to publish to afluem/homebrew-tap, such as v0.1.0
         required: true
 
 permissions: {}
@@ -32,7 +32,7 @@ jobs:
         with:
           client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-          owner: ehloguild
+          owner: afluem
           repositories: homebrew-tap
           permission-actions: write
       - name: Ask the tap to publish the release
@@ -41,5 +41,5 @@ jobs:
           TAG: ${{ inputs.version }}
           REVIEWER: ${{ github.actor }}
         run: |
-          gh workflow run publish-release.yml --repo ehloguild/homebrew-tap \
+          gh workflow run publish-release.yml --repo afluem/homebrew-tap \
             --field version="$TAG" --field reviewer="$REVIEWER"

@@ -1,10 +1,10 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "ehloguild",
-  "description": "Building blocks for email infrastructure from EHLO Guild.",
+  "description": "Building blocks for email infrastructure from Afluem.",
   "owner": {
-    "name": "EHLO Guild",
-    "url": "https://github.com/ehloguild"
+    "name": "Afluem",
+    "url": "https://github.com/afluem"
   },
   "plugins": [
     {

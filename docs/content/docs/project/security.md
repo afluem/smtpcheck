@@ -7,7 +7,7 @@ description: How to report a vulnerability, and what the smtpcheck threat model 
 Report vulnerabilities privately through GitHub: open the repository's
 **Security** tab and choose **Report a vulnerability**. Do not open a public
 issue. The full policy is in
-[SECURITY.md](https://github.com/ehloguild/smtpcheck/blob/main/.github/SECURITY.md).
+[SECURITY.md](https://github.com/afluem/smtpcheck/blob/main/.github/SECURITY.md).
 
 ## Threat model
 

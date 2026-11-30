@@ -9,5 +9,5 @@ The documentation site has the full index, with every page available as Markdown
 - [Debug mail that will not send](https://afluem.github.io/smtpcheck/docs/guides/mail-not-sending.md): failing stage to likely cause
 - [JSON report](https://afluem.github.io/smtpcheck/docs/reference/json-report.md): fields and null semantics
 - [Findings](https://afluem.github.io/smtpcheck/docs/reference/findings.md) and [failure kinds](https://afluem.github.io/smtpcheck/docs/reference/failures.md): every code, what it means, what to check
-- [JSON Schema](https://raw.githubusercontent.com/ehloguild/smtpcheck/main/schema/report/v1.json)
-- [Agent skill](https://raw.githubusercontent.com/ehloguild/smtpcheck/main/skills/smtpcheck/SKILL.md)
+- [JSON Schema](https://raw.githubusercontent.com/afluem/smtpcheck/main/schema/report/v1.json)
+- [Agent skill](https://raw.githubusercontent.com/afluem/smtpcheck/main/skills/smtpcheck/SKILL.md)

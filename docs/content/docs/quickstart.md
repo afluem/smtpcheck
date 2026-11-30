@@ -11,7 +11,7 @@ description: Install smtpcheck and probe an SMTP server in under a minute.
 On macOS, or Linux with Homebrew:
 
 ```bash
-brew install ehloguild/tap/smtpcheck
+brew install afluem/tap/smtpcheck
 ```
 
 Debian, Ubuntu, Fedora, Alpine, Windows or Go:
@@ -46,7 +46,7 @@ smtpcheck smtp.gmail.com:587 --json | jq '{tls: .tls.authenticated, failure, fin
 
 stdout is exactly one JSON object. Its shape is documented in the
 [JSON report reference](../reference/json-report) and versioned by a
-[JSON Schema](https://github.com/ehloguild/smtpcheck/blob/main/schema/report/v1.json).
+[JSON Schema](https://github.com/afluem/smtpcheck/blob/main/schema/report/v1.json).
 
 ### Or call it from Go
 

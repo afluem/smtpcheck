@@ -53,7 +53,7 @@ want the [agents guide](https://afluem.github.io/smtpcheck/docs/guides/ai-agents
   (`release-please-config.json`, `.release-please-manifest.json`,
   `CHANGELOG.md`). `.github/workflows/release.yml` runs release-please on
   every push to `main`, builds and attests the artifacts when a release is
-  created, then calls `homebrew.yml`, which asks `ehloguild/homebrew-tap` to
+  created, then calls `homebrew.yml`, which asks `afluem/homebrew-tap` to
   render and test the formula.
 
 ## Rules
