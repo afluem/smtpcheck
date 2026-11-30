@@ -1,4 +1,4 @@
-module github.com/ehloguild/smtpcheck/docs
+module github.com/afluem/smtpcheck/docs
 
 go 1.27.4
 

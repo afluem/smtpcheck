@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ehloguild/smtpcheck"
-	"github.com/ehloguild/smtpcheck/internal/smtptest"
+	"github.com/afluem/smtpcheck"
+	"github.com/afluem/smtpcheck/internal/smtptest"
 )
 
 func TestTimeoutIsEvidenceNotError(t *testing.T) {

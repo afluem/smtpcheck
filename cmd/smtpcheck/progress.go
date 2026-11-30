@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ehloguild/smtpcheck"
+	"github.com/afluem/smtpcheck"
 )
 
 var frames = []string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"}

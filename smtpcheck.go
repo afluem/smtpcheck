@@ -399,7 +399,7 @@ func (p *Prober) config(t target) (config, error) {
 	return cfg, nil
 }
 
-const modulePath = "github.com/ehloguild/smtpcheck"
+const modulePath = "github.com/afluem/smtpcheck"
 
 var buildVersion string
 

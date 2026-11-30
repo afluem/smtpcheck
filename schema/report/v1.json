@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/ehloguild/smtpcheck/main/schema/report/v1.json",
+  "$id": "https://raw.githubusercontent.com/afluem/smtpcheck/main/schema/report/v1.json",
   "title": "smtpcheck report",
   "description": "Output of `smtpcheck --json` and of json.Marshal on a *smtpcheck.Report. Fields may be added without changing schema_version; a field is removed or changes meaning only with a new schema_version. Durations are milliseconds. A null field means the stage that fills it was not reached.",
   "type": "object",

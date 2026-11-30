@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ehloguild/smtpcheck/internal/smtptest"
+	"github.com/afluem/smtpcheck/internal/smtptest"
 )
 
 type mcpSession struct {

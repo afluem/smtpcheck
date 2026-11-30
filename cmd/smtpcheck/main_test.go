@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ehloguild/smtpcheck"
-	"github.com/ehloguild/smtpcheck/internal/smtptest"
+	"github.com/afluem/smtpcheck"
+	"github.com/afluem/smtpcheck/internal/smtptest"
 )
 
 var update = flag.Bool("update", false, "rewrite golden files")

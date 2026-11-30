@@ -93,13 +93,13 @@ Without them:
 ## With Go
 
 ```bash
-go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@latest
+go install github.com/afluem/smtpcheck/cmd/smtpcheck@latest
 ```
 
 Requires Go 1.26 or later. Or run it once without installing:
 
 ```bash
-go run github.com/ehloguild/smtpcheck/cmd/smtpcheck@latest smtp.example.com:587
+go run github.com/afluem/smtpcheck/cmd/smtpcheck@latest smtp.example.com:587
 ```
 
 ## Check that it works
@@ -174,7 +174,7 @@ latest:
 
 <!-- x-release-please-start-version -->
 ```bash
-go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@v0.4.1
+go install github.com/afluem/smtpcheck/cmd/smtpcheck@v0.4.1
 curl -fsSL https://raw.githubusercontent.com/afluem/smtpcheck/main/scripts/install.sh | sh -s -- v0.4.1
 ```
 <!-- x-release-please-end -->
@@ -185,7 +185,7 @@ Every version's files are on the
 ## Use the Go library
 
 ```bash
-go get github.com/ehloguild/smtpcheck
+go get github.com/afluem/smtpcheck
 ```
 
 No dependencies outside the Go standard library. See

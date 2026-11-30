@@ -5,7 +5,7 @@ description: The smtpcheck Go API at a glance, with links to the full reference 
 ---
 
 The complete API documentation, with runnable examples, is on
-[pkg.go.dev/github.com/ehloguild/smtpcheck](https://pkg.go.dev/github.com/ehloguild/smtpcheck).
+[pkg.go.dev/github.com/afluem/smtpcheck](https://pkg.go.dev/github.com/afluem/smtpcheck).
 This page is the map.
 
 ## Entry points

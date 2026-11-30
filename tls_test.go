@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ehloguild/smtpcheck"
-	"github.com/ehloguild/smtpcheck/internal/smtptest"
+	"github.com/afluem/smtpcheck"
+	"github.com/afluem/smtpcheck/internal/smtptest"
 )
 
 func probeSTARTTLS(t *testing.T, cert tls.Certificate, p *smtpcheck.Prober) *smtpcheck.Report {

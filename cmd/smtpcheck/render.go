@@ -8,7 +8,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/ehloguild/smtpcheck"
+	"github.com/afluem/smtpcheck"
 )
 
 const detailWidth = 52

@@ -5,11 +5,11 @@ description: Configure a Prober, read the Report, handle partial results and err
 ---
 
 ```bash
-go get github.com/ehloguild/smtpcheck
+go get github.com/afluem/smtpcheck
 ```
 
 The full API, with runnable examples, is on
-[pkg.go.dev](https://pkg.go.dev/github.com/ehloguild/smtpcheck).
+[pkg.go.dev](https://pkg.go.dev/github.com/afluem/smtpcheck).
 
 ## The common path
 

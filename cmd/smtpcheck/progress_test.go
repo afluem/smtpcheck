@@ -8,8 +8,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/ehloguild/smtpcheck"
-	"github.com/ehloguild/smtpcheck/internal/smtptest"
+	"github.com/afluem/smtpcheck"
+	"github.com/afluem/smtpcheck/internal/smtptest"
 )
 
 func TestShowProgress(t *testing.T) {

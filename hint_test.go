@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ehloguild/smtpcheck"
-	"github.com/ehloguild/smtpcheck/internal/smtptest"
+	"github.com/afluem/smtpcheck"
+	"github.com/afluem/smtpcheck/internal/smtptest"
 )
 
 func TestConnectTimeoutHintNamesPort25OnlyForPort25(t *testing.T) {

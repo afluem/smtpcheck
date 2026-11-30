@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ehloguild/smtpcheck"
-	"github.com/ehloguild/smtpcheck/internal/smtptest"
+	"github.com/afluem/smtpcheck"
+	"github.com/afluem/smtpcheck/internal/smtptest"
 )
 
 func stageNames(r *smtpcheck.Report) []smtpcheck.StageName {

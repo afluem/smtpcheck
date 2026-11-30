@@ -2,7 +2,7 @@
 name: smtpcheck
 description: Inspects an SMTP server without sending mail - reachability, greeting, EHLO extensions, STARTTLS or implicit TLS, certificate trust, expiry and hostname, and per-stage timings - with the smtpcheck CLI and its JSON report. Use when email is not sending or not arriving, an SMTP connection times out or is refused, a mail server's TLS or certificate needs checking, STARTTLS or AUTH support is in question, or a health check for ports 25, 465 or 587 is needed.
 license: Apache-2.0
-compatibility: Requires the smtpcheck binary (go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@latest) and outbound TCP to the probed port.
+compatibility: Requires the smtpcheck binary (go install github.com/afluem/smtpcheck/cmd/smtpcheck@latest) and outbound TCP to the probed port.
 ---
 
 # smtpcheck
@@ -18,12 +18,12 @@ target instead of the shell; it returns the same JSON report as `--json`, and
 `explain_code` describes any code in it.
 
 ```bash
-command -v smtpcheck || go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@latest
+command -v smtpcheck || go install github.com/afluem/smtpcheck/cmd/smtpcheck@latest
 ```
 
 Without Go: `brew install afluem/tap/smtpcheck`, or `curl -fsSL https://raw.githubusercontent.com/afluem/smtpcheck/main/scripts/install.sh | sh`
 (verifies checksums, installs to `~/.local/bin`). One-off without installing:
-`go run github.com/ehloguild/smtpcheck/cmd/smtpcheck@latest host:port --json`.
+`go run github.com/afluem/smtpcheck/cmd/smtpcheck@latest host:port --json`.
 
 ## 2. Pick the target
 

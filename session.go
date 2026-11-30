@@ -13,7 +13,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/ehloguild/smtpcheck/internal/reply"
+	"github.com/afluem/smtpcheck/internal/reply"
 )
 
 type session struct {

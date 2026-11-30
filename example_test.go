@@ -13,7 +13,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/ehloguild/smtpcheck"
+	"github.com/afluem/smtpcheck"
 )
 
 func ExampleProbe() {
