@@ -4,50 +4,51 @@ layout: hextra-home
 description: Inspect an SMTP server without sending mail. Every stage timed, TLS and certificates checked, failures explained.
 ---
 
-<section class="eg-hero not-prose">
+<section class="af-hero not-prose">
 <div>
-<span class="eg-eyebrow">Open source - Go library and CLI - Apache-2.0</span>
-<h1 class="eg-display">Inspect any SMTP server.<br><em>Send nothing.</em></h1>
-<p class="eg-lead">smtpcheck turns one SMTP session into structured evidence: every stage timed, TLS and certificates checked, failures explained.</p>
-<div class="eg-actions">
-<a class="eg-button eg-button--primary" href="docs/quickstart/">Quickstart</a>
-<a class="eg-button" href="https://github.com/ehloguild/smtpcheck">View on GitHub</a>
+<span class="af-eyebrow">Open source - Go library and CLI - Apache-2.0</span>
+<h1 class="af-display">Inspect any SMTP server.<br><em>Send nothing.</em></h1>
+<p class="af-lead">smtpcheck turns one SMTP session into structured evidence: every stage timed, TLS and certificates checked, failures explained.</p>
+<div class="af-actions">
+<a class="af-button af-button--primary" href="docs/quickstart/">Quickstart</a>
+<a class="af-button" href="https://github.com/afluem/smtpcheck">View on GitHub</a>
 </div>
 {{< install command="brew install ehloguild/tap/smtpcheck" >}}
 </div>
-<div class="eg-hero-object">
+<div class="af-hero-object">
 {{< stamp port="587" caption="Submission" name="smtpcheck" size="lg" >}}
-{{< postmark top="EHLO GUILD" bottom="INSPECTED" day="0 MAIL" year="SENT" wide="true" >}}
 </div>
 </section>
 
-<section class="eg-section not-prose">
-<span class="eg-eyebrow">One session</span>
-<h2 class="eg-title">Every stage, on the record.</h2>
-<p class="eg-lead">One probe against a submission server: the replies, the timings, the certificate and what changed after STARTTLS.</p>
+<div class="hx:mt-16"></div>
+
+<section class="not-prose">
+<span class="af-eyebrow">One session</span>
+<h2 class="af-title">Every stage, on the record.</h2>
+<p class="af-lead">One probe against a submission server: the replies, the timings, the certificate and what changed after STARTTLS.</p>
 
 {{< receipt title="smtpcheck output" target="smtp.example.com:587" >}}
-<span class="eg-prompt">$</span> smtpcheck smtp.example.com:587
-smtp.example.com:587  <span class="eg-dim">starttls</span>
+<span class="af-prompt">$</span> smtpcheck smtp.example.com:587
+smtp.example.com:587  <span class="af-dim">starttls</span>
 
-  resolve     203.0.113.25, 2001:db8::25                         <span class="eg-dim">3.2ms</span>
-  connect     203.0.113.25:587                                  <span class="eg-dim">24.1ms</span>
-  greeting    220 smtp.example.com ESMTP ready                  <span class="eg-dim">18.4ms</span>
-  ehlo        250 smtp.example.com, 3 extensions                <span class="eg-dim">12.0ms</span>
-  starttls    220 2.0.0 Ready to start TLS                       <span class="eg-dim">5.3ms</span>
-  tls         TLS 1.3, TLS_AES_128_GCM_SHA256                   <span class="eg-dim">41.7ms</span>
-  ehlo (tls)  250 smtp.example.com, 7 extensions                <span class="eg-dim">11.2ms</span>
-  quit        221 2.0.0 Bye                                      <span class="eg-dim">2.0ms</span>
+  resolve     203.0.113.25, 2001:db8::25                         <span class="af-dim">3.2ms</span>
+  connect     203.0.113.25:587                                  <span class="af-dim">24.1ms</span>
+  greeting    220 smtp.example.com ESMTP ready                  <span class="af-dim">18.4ms</span>
+  ehlo        250 smtp.example.com, 3 extensions                <span class="af-dim">12.0ms</span>
+  starttls    220 2.0.0 Ready to start TLS                       <span class="af-dim">5.3ms</span>
+  tls         TLS 1.3, TLS_AES_128_GCM_SHA256                   <span class="af-dim">41.7ms</span>
+  ehlo (tls)  250 smtp.example.com, 7 extensions                <span class="af-dim">11.2ms</span>
+  quit        221 2.0.0 Bye                                      <span class="af-dim">2.0ms</span>
                                                                131.4ms
 
   certificate CN=smtp.example.com
-              <span class="eg-dim">issued by CN=Example Issuing CA,O=Example</span>
-              <span class="eg-ok">trusted</span>, <span class="eg-ok">matches smtp.example.com</span>, expires 2026-12-28 (30 days)
+              <span class="af-dim">issued by CN=Example Issuing CA,O=Example</span>
+              <span class="af-ok">trusted</span>, <span class="af-ok">matches smtp.example.com</span>, expires 2026-12-28 (30 days)
   extensions  PIPELINING, SIZE 35882577, AUTH PLAIN LOGIN,
               ENHANCEDSTATUSCODES, 8BITMIME, SMTPUTF8, CHUNKING
 
 Findings
-  <span class="eg-warn">extensions_changed_after_tls</span> <span class="eg-dim">(ehlo_tls)</span>
+  <span class="af-warn">extensions_changed_after_tls</span> <span class="af-dim">(ehlo_tls)</span>
     After TLS the server added AUTH PLAIN LOGIN, ENHANCEDSTATUSCODES, 8BITMIME,
     SMTPUTF8, CHUNKING.
 {{< /receipt >}}

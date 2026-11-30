@@ -61,7 +61,7 @@ docs:
 
 [doc("Build the documentation site into docs/public")]
 docs-build:
-    cd docs && go run {{hugo}} --gc --minify
+    cd docs && go run {{hugo}} --gc --minify --cleanDestinationDir --panicOnWarning
 
 commit_pattern := '^(feat|fix|perf|revert|docs|build|ci|chore|refactor|test)(\([a-z0-9-]+\))?!?: [^A-Z].*$'
 

@@ -1,31 +1,14 @@
-baseURL: https://ehloguild.github.io/smtpcheck/
+_merge: deep
+
+baseURL: https://afluem.github.io/smtpcheck/
 title: smtpcheck
 locale: en-US
 enableRobotsTXT: true
 enableGitInfo: true
-enableInlineShortcodes: true
-refLinksErrorLevel: ERROR
 
 module:
-  hugoVersion:
-    min: "0.146.0"
   imports:
-    - path: github.com/imfing/hextra
-
-outputs:
-  home: [html, llms]
-  page: [html, markdown]
-  section: [html, rss, markdown]
-
-markup:
-  highlight:
-    noClasses: false
-  goldmark:
-    renderer:
-      unsafe: true
-    extensions:
-      typographer:
-        disable: true
+    - path: github.com/afluem/hugo-template
 
 menu:
   main:
@@ -47,7 +30,7 @@ menu:
         type: search
     - name: GitHub
       weight: 5
-      url: https://github.com/ehloguild/smtpcheck
+      url: https://github.com/afluem/smtpcheck
       params:
         icon: github
   sidebar:
@@ -57,57 +40,34 @@ menu:
         type: separator
       weight: 1
     - identifier: godoc
-      name: "Go API on pkg.go.dev"
+      name: Go API on pkg.go.dev
       url: https://pkg.go.dev/github.com/ehloguild/smtpcheck
       weight: 2
     - identifier: releases
-      name: "Releases"
-      url: https://github.com/ehloguild/smtpcheck/releases
+      name: Releases
+      url: https://github.com/afluem/smtpcheck/releases
       weight: 3
 
 params:
   description: Inspect an SMTP server without sending mail. Every stage timed, TLS and certificates checked, failures explained. A Go library and CLI for engineers and their agents.
-  externalLinkDecoration: true
-  navbar:
-    displayTitle: true
-    displayLogo: true
-    logo:
-      path: images/logo.svg
-      dark: images/logo-dark.svg
-      width: 28
-      height: 28
-    width: wide
-  theme:
-    default: system
-    displayToggle: true
-  page:
-    width: normal
-    contextMenu:
-      enable: true
-      links:
-        - name: Open in ChatGPT
-          icon: chatgpt
-          url: "https://chatgpt.com/?hints=search&q=I%27m+looking+at+this+smtpcheck+documentation%3A+{url}%0AHelp+me+use+it."
-        - name: Open in Claude
-          icon: claude
-          url: "https://claude.ai/new?q=I%27m+looking+at+this+smtpcheck+documentation%3A+{url}%0AHelp+me+use+it."
-  footer:
-    enable: true
-    displayCopyright: false
-    displayPoweredBy: false
-    width: normal
-  displayUpdatedDate: true
-  dateFormat: "January 2, 2006"
-  search:
-    enable: true
-    type: flexsearch
-    flexsearch:
-      index: content
-      tokenize: forward
   editURL:
     enable: true
-    base: https://github.com/ehloguild/smtpcheck/edit/main/docs/content
-  highlight:
-    copy:
-      enable: true
-      display: hover
+    base: https://github.com/afluem/smtpcheck/edit/main/docs/content
+  llms:
+    summary: >-
+      smtpcheck connects to one SMTP endpoint (host:port), runs greeting, EHLO,
+      STARTTLS or implicit TLS, EHLO again and QUIT, and reports every stage.
+      It never sends mail, authenticates or tests relaying.
+    instructions:
+      - "Install: macOS or Homebrew on Linux: `brew install ehloguild/tap/smtpcheck`. Debian or Ubuntu: `curl -fsSLO https://github.com/ehloguild/smtpcheck/releases/latest/download/smtpcheck_$(uname -m).deb && sudo apt install ./smtpcheck_$(uname -m).deb`. Fedora or RHEL: `sudo dnf install https://github.com/ehloguild/smtpcheck/releases/latest/download/smtpcheck_$(uname -m).rpm`. With Go: `go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@latest`. No root: `curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/scripts/install.sh | sh`."
+      - "MCP: `smtpcheck mcp` serves the tools `probe` and `explain_code` over stdio (Claude Code: `claude mcp add smtpcheck -- smtpcheck mcp`)."
+      - "Skill: `npx skills add ehloguild/smtpcheck` (Claude Code: `/plugin install smtpcheck --marketplace ehloguild/smtpcheck`)."
+      - "Run `smtpcheck host:port --json`. stdout is one JSON object. Read `failure` (stage, kind, hint) first, then `tls.authenticated`, then `findings[].code`."
+      - "A connect timeout on port 25 from a laptop, CI runner or cloud VM usually means outbound port 25 is blocked on that network, not that the server is down."
+    links:
+      - name: Go API on pkg.go.dev
+        url: https://pkg.go.dev/github.com/ehloguild/smtpcheck
+        description: Probe, Prober, Report and runnable examples
+      - name: JSON Schema
+        url: https://raw.githubusercontent.com/ehloguild/smtpcheck/main/schema/report/v1.json
+        description: schema_version 1

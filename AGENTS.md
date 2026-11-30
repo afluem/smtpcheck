@@ -31,14 +31,17 @@ want the [agents guide](https://ehloguild.github.io/smtpcheck/docs/guides/ai-age
   (`mcp.go`: JSON-RPC, the tools `probe` and `explain_code`); both use only
   the public API.
 - `schema/report/v1.json`: the published JSON contract.
-- `docs/`: the documentation site (Hugo with the Hextra theme, its own
-  `go.mod`), published to GitHub Pages by `.github/workflows/docs.yml`.
-  Its theme comes from the EHLO Guild design system (`ehloguild/design-system`,
-  `just hugo-kit <this repo>/docs`): `assets/css/custom.css`, the shortcodes
-  `install`, `receipt`, `rubber`, `status`, `stamp`, `postmark`, `note` and
-  `example`, `layouts/_partials/custom/head-end.html`, `static/images/logo*.svg`
-  and the favicons. Never edit those by hand; change the design system and
-  run the kit again.
+- `docs/`: the documentation site, published to GitHub Pages by
+  `.github/workflows/docs.yml`. It is a Hugo module with its own `go.mod`
+  that imports `github.com/afluem/hugo-template`, which brings Hextra, the
+  Afluem design system, the shortcodes (`install`, `receipt`, `note`,
+  `status`, `rubber`, `stamp`), the favicons, `llms.txt` and a Markdown
+  version of every page. The site holds only `hugo.yaml` and `content/`:
+  no layouts, styles or static files. A change to how the site looks goes
+  to the template; `params.llms` in `hugo.yaml` holds the text agents read
+  first in `llms.txt`. `just docs-build` fails on a warning or on a link
+  to a page, heading or file the site does not have. Update the template
+  with `go run github.com/gohugoio/hugo@v0.170.1 mod get -u` in `docs/`.
 - `scripts/install.sh`: the release installer.
 - `.goreleaser.yaml`: release archives and the `.deb`, `.rpm` and `.apk`
   packages (`nfpms`), attached to the release that release-please publishes

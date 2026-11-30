@@ -21,11 +21,10 @@ A single deadline covers the whole probe, from DNS to QUIT: 30 seconds by
 default, set with `Prober.Timeout` (CLI `--timeout`). Its expiry is reported
 as `failure.kind: timeout` and is not an error.
 
-{{< callout type="info" >}}
-A timeout means no answer arrived in time. It does not mean the server is
-down: a firewall may drop the traffic, and many networks and cloud providers
-block outbound port 25.
-{{< /callout >}}
+> [!NOTE]
+> A timeout means no answer arrived in time. It does not mean the server is
+> down: a firewall may drop the traffic, and many networks and cloud providers
+> block outbound port 25.
 
 When a name resolves to several addresses, they are tried in order. While
 more than one remains, each attempt gets an equal share of the remaining time

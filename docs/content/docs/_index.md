@@ -36,9 +36,8 @@ same API, and both produce the same [JSON report](reference/json-report).
 
 ## What it does not do
 
-{{< callout type="info" >}}
-smtpcheck never sends mail. It sends EHLO, HELO, STARTTLS and QUIT, and nothing else.
-{{< /callout >}}
+> [!NOTE]
+> smtpcheck never sends mail. It sends EHLO, HELO, STARTTLS and QUIT, and nothing else.
 
 It does not authenticate, enumerate recipients, test for open relays, look up
 MX records, evaluate SPF, DKIM, DMARC, MTA-STS or DANE, or score

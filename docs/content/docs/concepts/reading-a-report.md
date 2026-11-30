@@ -61,7 +61,6 @@ To turn a failed session into an `error`, return `report.Err()`, never
 `report.Failure` directly: a nil `*Failure` stored in an `error` is not a nil
 error.
 
-{{< callout type="warning" >}}
-A successful probe means the endpoint speaks SMTP the way the report shows. It
-does not mean mail sent through it will be delivered or reach an inbox.
-{{< /callout >}}
+> [!WARNING]
+> A successful probe means the endpoint speaks SMTP the way the report shows. It
+> does not mean mail sent through it will be delivered or reach an inbox.

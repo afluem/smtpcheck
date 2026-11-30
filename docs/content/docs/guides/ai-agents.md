@@ -118,10 +118,10 @@ The skill source is
 
 ## Documentation for agents
 
-- [`/llms.txt`](/smtpcheck/llms.txt) indexes this site.
+- [`/llms.txt`](/llms.txt) indexes this site.
 - Every page is also available as Markdown: replace the trailing slash of its
   URL with `.md`, for example
-  [`/docs/quickstart.md`](/smtpcheck/docs/quickstart.md). The page menu can
+  [`/docs/quickstart.md`](/docs/quickstart.md). The page menu can
   also copy it or open it in ChatGPT or Claude.
 - The repository has an `llms.txt` and a `context7.json` for library indexes.
 

@@ -80,10 +80,9 @@ if f := report.Failure; f != nil {
 `Failure.Err` keeps the cause, so `errors.Is(report.Err(), syscall.ECONNREFUSED)`
 and `errors.As` with `*net.OpError` or `x509.HostnameError` work.
 
-{{< callout type="warning" >}}
-Return `report.Err()`, not `report.Failure`, as an `error`. A nil `*Failure`
-stored in an `error` interface is not a nil error.
-{{< /callout >}}
+> [!WARNING]
+> Return `report.Err()`, not `report.Failure`, as an `error`. A nil `*Failure`
+> stored in an `error` interface is not a nil error.
 
 ## Reading results
 

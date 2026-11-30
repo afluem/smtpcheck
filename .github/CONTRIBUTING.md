@@ -25,7 +25,8 @@ just build    # build bin/smtpcheck
 just docs     # serve the documentation site at http://localhost:1313/smtpcheck/
 ```
 
-The documentation site lives in `docs/` (Hugo and the Hextra theme). Pages
+The documentation site lives in `docs/`, built on
+[hugo-template](https://afluem.github.io/hugo-template/). Pages
 are Markdown under `docs/content/`; merging to `main` publishes them to
 GitHub Pages.
 

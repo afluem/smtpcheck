@@ -62,11 +62,10 @@ Go's own verifier reports only the first failure: an expired certificate with
 the wrong name would report only "expired". Running the checks separately
 reports both.
 
-{{< callout type="warning" >}}
-With the system roots, macOS and Windows verify through the operating system,
-which may fetch missing intermediates over the network, and results can differ
-by platform. Set `RootCAs` (CLI `--cafile`) to verify in pure Go with no network access.
-{{< /callout >}}
+> [!WARNING]
+> With the system roots, macOS and Windows verify through the operating system,
+> which may fetch missing intermediates over the network, and results can differ
+> by platform. Set `RootCAs` (CLI `--cafile`) to verify in pure Go with no network access.
 
 ## The EHLO name
 

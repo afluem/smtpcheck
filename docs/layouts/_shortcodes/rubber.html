@@ -1,2 +1,0 @@
-{{- $status := .Get "status" | default "unknown" -}}
-<span class="eg-rubber eg-rubber--{{ $status }} not-prose">{{ .Get "word" }}{{ with .Get "code" }} <code>{{ . }}</code>{{ end }}</span>

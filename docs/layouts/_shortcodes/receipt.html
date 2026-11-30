@@ -1,6 +1,0 @@
-{{- $title := .Get "title" | default "Session receipt" -}}
-{{- $target := .Get "target" -}}
-<figure class="eg-receipt not-prose" aria-label="{{ $title }}{{ with $target }} for {{ . }}{{ end }}">
-<figcaption class="eg-receipt-head"><span>{{ $title }}</span>{{ with $target }}<span>{{ . }}</span>{{ end }}</figcaption>
-<pre>{{ .Inner | strings.TrimLeft "\n" | strings.TrimRight "\n " | safeHTML }}</pre>
-</figure>

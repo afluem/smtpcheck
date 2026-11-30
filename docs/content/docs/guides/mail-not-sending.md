@@ -32,11 +32,10 @@ Every kind is documented in the [failure kinds reference](../../reference/failur
 
 ## Port 25 from your laptop
 
-{{< callout type="warning" >}}
-A `connect` timeout on port 25 from a laptop, a CI runner or a cloud VM usually
-means **your** network blocks outbound port 25. It is not evidence that the
-server is down.
-{{< /callout >}}
+> [!WARNING]
+> A `connect` timeout on port 25 from a laptop, a CI runner or a cloud VM usually
+> means **your** network blocks outbound port 25. It is not evidence that the
+> server is down.
 
 Check from a network that allows port 25, or check the submission port the
 provider documents for clients:
