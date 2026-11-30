@@ -110,7 +110,7 @@ smtpcheck --version
 
 <!-- x-release-please-start-version -->
 ```text
-smtpcheck v0.3.0
+smtpcheck v0.4.0
 ```
 <!-- x-release-please-end -->
 
@@ -174,8 +174,8 @@ latest:
 
 <!-- x-release-please-start-version -->
 ```bash
-go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@v0.3.0
-curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/scripts/install.sh | sh -s -- v0.3.0
+go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@v0.4.0
+curl -fsSL https://raw.githubusercontent.com/ehloguild/smtpcheck/main/scripts/install.sh | sh -s -- v0.4.0
 ```
 <!-- x-release-please-end -->
 

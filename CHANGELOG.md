@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.0](https://github.com/afluem/smtpcheck/compare/v0.3.0...v0.4.0) (2026-11-30)
+
+
+### Added
+
+* serve mcp revision 2026-07-28 alongside the initialize revisions ([1f3102f](https://github.com/afluem/smtpcheck/commit/1f3102f37bd34483ccbcf96ddde3c14c2aa1e976))
+
+
+### Fixed
+
+* smtp conformance, sha-1 tls servers, docs links and mcp limits ([387fdbc](https://github.com/afluem/smtpcheck/commit/387fdbc8bd9396ddeb92c6e06a4c60a5088b8e26))
+
 ## [0.3.0](https://github.com/ehloguild/smtpcheck/compare/v0.2.0...v0.3.0) (2026-11-29)
 
 
