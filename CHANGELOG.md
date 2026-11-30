@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/afluem/smtpcheck/compare/v0.4.0...v0.4.1) (2026-11-30)
+
+
+### Fixed
+
+* point release, install and docs links at the afluem owner ([c26a8e6](https://github.com/afluem/smtpcheck/commit/c26a8e67d3b08d6fa4df33d069133411474a303d))
+
 ## [0.4.0](https://github.com/afluem/smtpcheck/compare/v0.3.0...v0.4.0) (2026-11-30)
 
 

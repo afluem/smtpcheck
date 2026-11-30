@@ -52,7 +52,7 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: "1.27.x"
-      - run: go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@v0.4.0 # x-release-please-version
+      - run: go install github.com/ehloguild/smtpcheck/cmd/smtpcheck@v0.4.1 # x-release-please-version
       - run: smtpcheck smtp.example.com:587 --fail-on certificate_expired,starttls_not_advertised
 ```
 
