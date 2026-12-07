@@ -1,6 +1,6 @@
 {
   "name": "smtpcheck",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Inspect SMTP servers without sending mail: TLS, certificates, EHLO extensions and failures, through the smtpcheck CLI or its local MCP server.",
   "author": {
     "name": "Afluem",
