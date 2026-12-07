@@ -79,10 +79,10 @@ two steps:
 
 ```text
 /plugin marketplace add afluem/smtpcheck
-/plugin install smtpcheck@ehloguild
+/plugin install smtpcheck@afluem
 ```
 
-Update with `claude plugin update smtpcheck@ehloguild`; the plugin version
+Update with `claude plugin update smtpcheck@afluem`; the plugin version
 follows smtpcheck releases.
 {{< /tab >}}
 {{< /tabs >}}
@@ -91,17 +91,17 @@ follows smtpcheck releases.
 
 Commit this to `.claude/settings.json` in your repository. Claude Code offers
 the marketplace when someone trusts the folder, and each person installs once
-with `claude plugin install smtpcheck@ehloguild --scope project`:
+with `claude plugin install smtpcheck@afluem --scope project`:
 
 ```json
 {
   "extraKnownMarketplaces": {
-    "ehloguild": {
+    "afluem": {
       "source": { "source": "github", "repo": "afluem/smtpcheck" }
     }
   },
   "enabledPlugins": {
-    "smtpcheck@ehloguild": true
+    "smtpcheck@afluem": true
   }
 }
 ```
